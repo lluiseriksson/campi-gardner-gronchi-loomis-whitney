@@ -102,7 +102,12 @@
     "octahedron_2_half_RHS": "18.500000000000",
     "octahedron_2_half_ratio": "0.964782120451",
     "asym_octahedron_checks": 5,
-    "bipyramid_identity_checks": 108
+    "bipyramid_identity_checks": 108,
+    "unfolding_Psq_V2": "9.464101615138",
+    "unfolding_Psq_sqrtH": "6.928203230276",
+    "unfolding_Psq_gap": "2.535898384862",
+    "unfolding_Psq_chord": "1.931851652578",
+    "unfolding_Psq_stab_lb": "0.228028814765"
   },
   "theorem4_prob3": {
     "beta_r_verified_up_to": 20,
@@ -138,6 +143,43 @@
         "inv_sqrt_r_plus_1": "0.377964473009"
       }
     },
+    "zonotope_R5_m2_generators": [
+      [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1
+      ]
+    ],
     "zonotope_R5_m2_proj": [
       "16.9255361143",
       "18.6602540378",
@@ -145,6 +187,49 @@
       "16.9255361143",
       "16.7393561896"
     ],
-    "zonotope_R5_m2_ratio": "0.2004113304"
+    "zonotope_R5_m2_ratio": "0.2004113304",
+    "simplex_R5_m2_face_gram_dets": [
+      [
+        5,
+        2,
+        3,
+        5,
+        2,
+        3
+      ],
+      [
+        4,
+        2,
+        4,
+        2,
+        2,
+        2
+      ],
+      [
+        5,
+        5,
+        3,
+        2,
+        3,
+        2
+      ],
+      [
+        8,
+        5,
+        4,
+        5,
+        5,
+        5
+      ]
+    ],
+    "simplex_R5_m2_V2": "2.3251407699",
+    "simplex_R5_m2_proj": [
+      "1.8251407699",
+      "1.8660254038",
+      "1.8251407699",
+      "1.6991364775",
+      "1.6991364775"
+    ],
+    "simplex_R5_m2_ratio": "0.2003084325"
   }
 }

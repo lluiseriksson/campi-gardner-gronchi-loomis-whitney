@@ -88,6 +88,46 @@ def main() -> None:
     check_close("zonotope_R5_m2_ratio", t4["zonotope_R5_m2_ratio"], ratio, 10)
     assert ratio < mp.mpf(1) / 3
 
+    # Theorem 3(b) unfolding certificate for P_sq = conv(3 unit squares)
+    t3 = cert["theorem3_prob5a"]
+    sq3 = mp.sqrt(3)
+    v2_psq = 6 + 2 * sq3
+    sqH_psq = 4 * sq3
+    gap_psq = 6 - 2 * sq3
+    a_ch = mp.sqrt(2 + sq3)
+    R_psq = a_ch / sq3
+    stab_psq = R_psq * 3 * (2 - a_ch)
+    check_close("unfolding_Psq_V2", t3["unfolding_Psq_V2"], v2_psq, 12)
+    check_close("unfolding_Psq_sqrtH", t3["unfolding_Psq_sqrtH"], sqH_psq, 12)
+    check_close("unfolding_Psq_gap", t3["unfolding_Psq_gap"], gap_psq, 12)
+    check_close("unfolding_Psq_chord", t3["unfolding_Psq_chord"], a_ch, 12)
+    check_close("unfolding_Psq_stab_lb", t3["unfolding_Psq_stab_lb"], stab_psq, 12)
+    assert gap_psq > stab_psq > 0
+
+    # Theorem 4(c) 3D non-zonoid simplex in R^5, m=2
+    s_verts = [(1, 0, 0, 1, 0), (0, 1, 0, 1, 1), (0, 0, 1, 0, 1)]
+    face_pairs = [
+        (s_verts[0], s_verts[1]),
+        (s_verts[0], s_verts[2]),
+        (s_verts[1], s_verts[2]),
+        (tuple(b - a for a, b in zip(s_verts[0], s_verts[1])),
+         tuple(c - a for a, c in zip(s_verts[0], s_verts[2]))),
+    ]
+    def gdet(u, v):
+        return sum(x*x for x in u) * sum(y*y for y in v) - (sum(x*y for x, y in zip(u, v)) ** 2)
+    s_v2 = sum(mp.sqrt(gdet(u, v)) / 4 for u, v in face_pairs)
+    s_projs = [mp.mpf(0)] * 5
+    for u, v in face_pairs:
+        for i in range(5):
+            s_projs[i] += mp.sqrt(gdet(u[:i] + u[i+1:], v[:i] + v[i+1:])) / 4
+    check_close("simplex_R5_m2_V2", t4["simplex_R5_m2_V2"], s_v2, 10)
+    for i in range(5):
+        check_close(f"simplex_R5_m2_proj_{i}", t4["simplex_R5_m2_proj"][i], s_projs[i], 10)
+    s_ratio = sum(p * p for p in s_projs) / (sum(s_projs) ** 2)
+    check_close("simplex_R5_m2_ratio", t4["simplex_R5_m2_ratio"], s_ratio, 10)
+    assert 3 * s_v2 < sum(s_projs)
+    assert s_ratio < mp.mpf(1) / 3
+
     print("HP_60_DIGITS_VERIFIED")
     print("HP_ALL_PASS")
 

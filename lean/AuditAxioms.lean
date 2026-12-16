@@ -20,3 +20,7 @@ import LoomisWhitney
 #print axioms LoomisWhitney.prob3_beta_base_r1_r2
 #print axioms LoomisWhitney.prob3_zonoid_cb_core
 #print axioms LoomisWhitney.prob3_zonoid_single_step
+#print axioms LoomisWhitney.prob5a_planar_heron_gap_core
+#print axioms LoomisWhitney.prob5a_unfolding_conv3sq_gap
+#print axioms LoomisWhitney.prob5_cross_polytope_theta_bounds
+#print axioms LoomisWhitney.prob3_simplex_R5_m2_gram_sum

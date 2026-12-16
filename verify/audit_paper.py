@@ -64,6 +64,8 @@ def main() -> None:
         "simplex_V2sq", "simplex_RHS", "simplex_ratio",
         "shifted_simplex_eps_max", "shifted_simplex_1_50_ratio",
         "octahedron_2_half_V2sq", "octahedron_2_half_RHS", "octahedron_2_half_ratio",
+        "unfolding_Psq_V2", "unfolding_Psq_sqrtH", "unfolding_Psq_gap",
+        "unfolding_Psq_chord", "unfolding_Psq_stab_lb",
     ]:
         must_match.append((k, t3[k]))
     for r, entry in cert["theorem4_prob3"]["beta_table"].items():
@@ -73,6 +75,10 @@ def main() -> None:
     for idx, val in enumerate(cert["theorem4_prob3"]["zonotope_R5_m2_proj"]):
         must_match.append((f"zonotope_proj_{idx}", val))
     must_match.append(("zonotope_ratio", cert["theorem4_prob3"]["zonotope_R5_m2_ratio"]))
+    must_match.append(("simplex_R5_m2_V2", cert["theorem4_prob3"]["simplex_R5_m2_V2"]))
+    for idx, val in enumerate(cert["theorem4_prob3"]["simplex_R5_m2_proj"]):
+        must_match.append((f"simplex_R5_m2_proj_{idx}", val))
+    must_match.append(("simplex_R5_m2_ratio", cert["theorem4_prob3"]["simplex_R5_m2_ratio"]))
 
     for name, val in must_match:
         assert val in tex, f"PARITY MISMATCH: {name} = {val} missing from paper/main.tex!"

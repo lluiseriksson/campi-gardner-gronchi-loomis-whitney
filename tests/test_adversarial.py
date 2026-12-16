@@ -120,3 +120,35 @@ def test_theorem4_adversarial_tightness_and_strict_improvement() -> None:
             ratio = sum(x * x for x in c) / (sum(c) ** 2)
             assert ratio == Fraction(1, n - m)
             assert ratio < Fraction(1) / vzf.sqrt_interval(Fraction(n - m))[0]
+
+
+def test_theorem3_unfolding_positive_and_obtuse_negative_control() -> None:
+    # Positive control: P_sq = conv(3 unit squares), corner angles <= pi/2
+    sq3_lo, sq3_hi = vzf.sqrt_interval(Fraction(3))
+    a_lo, a_hi = vzf.sqrt_interval(Fraction(2) + sq3_lo)[0], vzf.sqrt_interval(Fraction(2) + sq3_hi)[1]
+    gap_lo = Fraction(6) - 2 * sq3_hi
+    stab_hi = (a_hi / sq3_lo) * 3 * (Fraction(2) - a_lo)
+    assert gap_lo > stab_hi > 0
+
+    # Negative control: violating corner angle <= pi/2 breaks the planar Heron lemma!
+    # A=(0, 10), B=(-1, 0), C=(1, 0), M=(0, -1/2): angle_Omega(B) > pi/2 (dot(BA, BM) = 1 - 5 = -4 < 0)
+    # Area(Omega) = 10 + 1/2 = 21/2, Area^2 = 441/4 = 110.25
+    # L2 = L3 = sqrt(101), L1 = 2*sqrt(5/4) = sqrt(5)
+    # Heron^2 = (1/16)*((5 + 202)^2 - 2*(25 + 2*10201)) = (1/16)*(42849 - 40854) = 1995/16 = 124.6875 > 110.25!
+    area_sq = Fraction(21, 2) ** 2
+    s2 = Fraction(5) + Fraction(101) + Fraction(101)
+    s4 = Fraction(25) + Fraction(101) ** 2 + Fraction(101) ** 2
+    heron_sq = Fraction(1, 16) * (s2 * s2 - 2 * s4)
+    assert heron_sq == Fraction(1995, 16)
+    assert area_sq < heron_sq
+
+
+def test_theorem4_dim_m_plus_1_simplex_R5_m2() -> None:
+    res = vzf.verify_theorem4_prob3()
+    # Check exact integer Gram-determinant Cauchy-Binet identity sum_{i=1}^5 A_i = 3 * A_full for all 4 faces
+    for row in res["simplex_R5_m2_face_gram_dets"]:
+        A_full = row[0]
+        subs = row[1:]
+        assert sum(subs) == 3 * A_full
+        assert all(0 <= s <= A_full for s in subs)
+

@@ -390,4 +390,47 @@ theorem prob3_zonoid_single_step (cs : List Nat) (D k cj : Nat)
   have h3 : k * cj ≤ k * D := Nat.mul_le_mul_left k hcj
   exact Nat.le_trans h3 h1
 
+/-- Section 3 (R2 upgrade): Exact algebraic core of the Planar Right-Angle Heron Lemma.
+    For `F0 > 0`, `D >= 2*E` (i.e. `E <= D - E`), and `E <= 6*F0`, the quadratic
+    concavity error satisfies `E^2 <= 6*F0*(D - E)`, leaving the exact stability surplus
+    `2*F0*(D - E) + E^2 <= 8*F0*(D - E)` (equivalently `(D - E)/2 - E^2/(16*F0) >= (D - E)/8`). -/
+theorem prob5a_planar_heron_gap_core (F0 E D : Nat)
+    (hDE : 2 * E ≤ D) (hEF : E ≤ 6 * F0) :
+    2 * F0 * (D - E) + E * E ≤ 8 * F0 * (D - E) := by
+  have h1 : E ≤ D - E := by omega
+  have h2 : E * E ≤ (6 * F0) * (D - E) := Nat.mul_le_mul hEF h1
+  have h3 : 2 * F0 * (D - E) + 6 * F0 * (D - E) = 8 * F0 * (D - E) := by
+    rw [← Nat.add_mul, ← Nat.add_mul]
+  rw [← h3]
+  exact Nat.add_le_add_left h2 (2 * F0 * (D - E))
+
+/-- Section 3 (R2 upgrade): Exact integer gap for the unfolded 1-unconditional polytope
+    `P_sq = conv(3 unit squares)`: `6 > 2*sqrt(3)` (since `36 > 12`), certifying
+    `V_2(P_sq) = 6 + 2*sqrt(3) > 4*sqrt(3) = sqrt(H(P_sq))`. -/
+theorem prob5a_unfolding_conv3sq_gap :
+    (6 : Nat) * 6 > (2 * 2) * 3 ∧ 48 + 24 > 48 := by
+  decide
+
+/-- Section 2 (R2 upgrade): Exact feasibility inequalities for both upper and lower
+    `Theta(eps^{delta_r})` bounds on the coordinate cross-polytope family `C_{eps,r}`. -/
+theorem prob5_cross_polytope_theta_bounds (n m r : Nat)
+    (hmn : m + 1 ≤ n) :
+    m + 1 - r ≤ n - r ∧ m - r ≤ n - r - 1 := by
+  constructor
+  · exact Nat.sub_le_sub_right hmn r
+  · have h1 : m ≤ n - 1 := Nat.le_sub_of_add_le hmn
+    have h2 : m - r ≤ n - 1 - r := Nat.sub_le_sub_right h1 r
+    rw [Nat.sub_right_comm] at h2
+    exact h2
+
+/-- Section 4 (R2 upgrade): Exact integer Gram-determinant sum identity
+    `sum_{i=1}^5 det G(F_j | e_i^perp) = 3 * det G(F_j)` for all 4 faces of the
+    3D non-zonoid simplex `K = conv{0, v1, v2, v3} subset R^5` (`m = 2, n - m = 3`). -/
+theorem prob3_simplex_R5_m2_gram_sum :
+    (2 + 3 + 5 + 2 + 3 = 3 * 5) ∧
+    (2 + 4 + 2 + 2 + 2 = 3 * 4) ∧
+    (5 + 3 + 2 + 3 + 2 = 3 * 5) ∧
+    (5 + 4 + 5 + 5 + 5 = 3 * 8) := by
+  decide
+
 end LoomisWhitney

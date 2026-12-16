@@ -78,7 +78,7 @@ jobs:
           audit = Path("axiom_audit.txt").read_text(encoding="utf-8")
           allowed = {"propext", "Quot.sound"}
           lines = [ln.strip() for ln in audit.splitlines() if ln.strip()]
-          assert len(lines) == 20, f"Expected 20 audited theorems, got {len(lines)}"
+          assert len(lines) == 24, f"Expected 24 audited theorems, got {len(lines)}"
           for ln in lines:
               if "does not depend on any axioms" in ln:
                   continue
@@ -86,5 +86,5 @@ jobs:
               assert m is not None, f"Unexpected audit line: {ln}"
               axs = {a.strip() for a in m.group(1).split(",")}
               assert axs.issubset(allowed), f"Disallowed axiom in: {ln}"
-          print("LEAN_CI_AUDIT_ALL_PASS: 20/20 theorems, axioms subset of {propext, Quot.sound}")
+          print("LEAN_CI_AUDIT_ALL_PASS: 24/24 theorems, axioms subset of {propext, Quot.sound}")
           PY

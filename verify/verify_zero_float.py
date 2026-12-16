@@ -388,6 +388,24 @@ def verify_theorem3_prob5a() -> dict:
                     assert lhs_lb - rhs_bp == expected_sq
                     bipyramid_checks += 1
 
+    # Exact zero-float unfolding certificate for P_sq = conv(3 unit squares):
+    # V2(P_sq) = 6 + 2*sqrt(3), sqrt(H) = 4*sqrt(3), gap = 6 - 2*sqrt(3)
+    # Unfolded equilateral chord a = sqrt(2 + sqrt(3)), circumradius R = a / sqrt(3),
+    # stability bound R * 3 * (2 - a) = sqrt(3) * a * (2 - a)
+    v2_psq_lo = Fraction(6) + 2 * sq3_lo
+    v2_psq_hi = Fraction(6) + 2 * sq3_hi
+    sqH_psq_lo = 4 * sq3_lo
+    sqH_psq_hi = 4 * sq3_hi
+    gap_psq_lo = Fraction(6) - 2 * sq3_hi
+    gap_psq_hi = Fraction(6) - 2 * sq3_lo
+    a_ch_lo, _ = sqrt_interval(Fraction(2) + sq3_lo)
+    _, a_ch_hi = sqrt_interval(Fraction(2) + sq3_hi)
+    R_psq_lo = a_ch_lo / sq3_hi
+    R_psq_hi = a_ch_hi / sq3_lo
+    stab_psq_lo = R_psq_lo * 3 * (Fraction(2) - a_ch_hi)
+    stab_psq_hi = R_psq_hi * 3 * (Fraction(2) - a_ch_lo)
+    assert Fraction(0) < stab_psq_lo < stab_psq_hi < gap_psq_lo < gap_psq_hi
+
     return {
         "simplex_V2sq": fmt_interval(V2sq_lo, V2sq_hi, 12),
         "simplex_RHS": fmt_interval(RHS0_lo, RHS0_hi, 12),
@@ -399,6 +417,11 @@ def verify_theorem3_prob5a() -> dict:
         "octahedron_2_half_ratio": fmt_interval(rat_oct_lo, rat_oct_hi, 12),
         "asym_octahedron_checks": asym_checks,
         "bipyramid_identity_checks": bipyramid_checks,
+        "unfolding_Psq_V2": fmt_interval(v2_psq_lo, v2_psq_hi, 12),
+        "unfolding_Psq_sqrtH": fmt_interval(sqH_psq_lo, sqH_psq_hi, 12),
+        "unfolding_Psq_gap": fmt_interval(gap_psq_lo, gap_psq_hi, 12),
+        "unfolding_Psq_chord": fmt_interval(a_ch_lo, a_ch_hi, 12),
+        "unfolding_Psq_stab_lb": fmt_interval(stab_psq_lo, stab_psq_hi, 12),
     }
 
 
@@ -474,13 +497,77 @@ def verify_theorem4_prob3() -> dict:
     sum_sq_hi = sum(x * x for x in proj_hi)
     assert sum_sq_hi * (n - m) < sum_lo * sum_lo, "Sharp 1/(n-m) reverse CS failed"
 
+    # Non-zonoid 3D simplex K = conv{0, v1, v2, v3} in R^5 (dim K = m + 1 = 3, m = 2, n = 5)
+    # 4 triangular 2-faces: (0,v1,v2), (0,v1,v3), (0,v2,v3), (v1,v2,v3)
+    # Edge pairs for each face: (v1,v2), (v1,v3), (v2,v3), (v2-v1, v3-v1)
+    s_verts = [
+        (1, 0, 0, 1, 0),
+        (0, 1, 0, 1, 1),
+        (0, 0, 1, 0, 1),
+    ]
+    def vsub(u, v):
+        return tuple(a - b for a, b in zip(u, v))
+    face_pairs = [
+        (s_verts[0], s_verts[1]),
+        (s_verts[0], s_verts[2]),
+        (s_verts[1], s_verts[2]),
+        (vsub(s_verts[1], s_verts[0]), vsub(s_verts[2], s_verts[0])),
+    ]
+    # V_2(K) = (1/2) * sum_faces (1/2)*sqrt(area2) = (1/4) * sum_faces sqrt(area2)
+    simp_V2_lo = Fraction(0)
+    simp_V2_hi = Fraction(0)
+    simp_proj_lo = [Fraction(0)] * n
+    simp_proj_hi = [Fraction(0)] * n
+    simp_face_sq = []
+    for u, v in face_pairs:
+        A_f = area2(u, v)
+        assert A_f > 0
+        lo_f, hi_f = sqrt_interval(A_f)
+        simp_V2_lo += lo_f / 4
+        simp_V2_hi += hi_f / 4
+        row_sq = [int(A_f)]
+        sum_sub = Fraction(0)
+        for i in range(n):
+            ui = u[:i] + u[i + 1:]
+            vi = v[:i] + v[i + 1:]
+            A_i = area2(ui, vi)
+            assert Fraction(0) <= A_i <= A_f
+            sum_sub += A_i
+            row_sq.append(int(A_i))
+            lo_i, hi_i = sqrt_interval(A_i)
+            simp_proj_lo[i] += lo_i / 4
+            simp_proj_hi[i] += hi_i / 4
+        assert sum_sub == (n - m) * A_f
+        simp_face_sq.append(row_sq)
+
+    simp_sum_lo = sum(simp_proj_lo)
+    simp_sum_hi = sum(simp_proj_hi)
+    # Verify CG33: (n - m) * V_2(K) <= sum V_2(K | e_i^perp)
+    assert (n - m) * simp_V2_hi < simp_sum_lo
+    # Verify CGconj: (n - m) * V_2(K | e_k^perp) <= sum V_2(K | e_i^perp)
+    for k in range(n):
+        assert (n - m) * simp_proj_hi[k] < simp_sum_lo
+    # Verify sharp 1/(n-m) reverse Cauchy-Schwarz
+    simp_sumsq_lo = sum(x * x for x in simp_proj_lo)
+    simp_sumsq_hi = sum(x * x for x in simp_proj_hi)
+    assert (n - m) * simp_sumsq_hi < simp_sum_lo * simp_sum_lo
+
     return {
         "beta_r_verified_up_to": 20,
         "beta_table": beta_table,
+        "zonotope_R5_m2_generators": [list(v) for v in vecs],
         "zonotope_R5_m2_proj": [fmt_interval(proj_lo[i], proj_hi[i], 10) for i in range(n)],
         "zonotope_R5_m2_ratio": fmt_interval(
             sum(x * x for x in proj_lo) / (sum_hi * sum_hi),
             sum_sq_hi / (sum_lo * sum_lo),
+            10,
+        ),
+        "simplex_R5_m2_face_gram_dets": simp_face_sq,
+        "simplex_R5_m2_V2": fmt_interval(simp_V2_lo, simp_V2_hi, 10),
+        "simplex_R5_m2_proj": [fmt_interval(simp_proj_lo[i], simp_proj_hi[i], 10) for i in range(n)],
+        "simplex_R5_m2_ratio": fmt_interval(
+            simp_sumsq_lo / (simp_sum_hi * simp_sum_hi),
+            simp_sumsq_hi / (simp_sum_lo * simp_sum_lo),
             10,
         ),
     }
