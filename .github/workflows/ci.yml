@@ -1,0 +1,89 @@
+name: Verify Proofs and Certificates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  python-and-audit:
+    name: Zero-Float, 60-Digit HP, Adversarial Pytest, and Paper Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install poppler-utils and Python test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          python3 -m pip install --upgrade pip
+          python3 -m pip install mpmath pytest
+
+      - name: Layer 1 - Zero-float exact rational and interval verifier
+        run: python3 verify/verify_zero_float.py
+
+      - name: Layer 2 - 60-digit mpmath cross-check
+        run: python3 verify/hp_check.py
+
+      - name: Layer 3 - Adversarial pytest suite
+        run: pytest -v -W error tests/test_adversarial.py
+
+      - name: Layer 5 - Paper source, PDF, and exact digit parity audit
+        run: python3 verify/audit_paper.py
+
+  lean4-formalization:
+    name: Pure-Init Lean 4.36.0 Build and Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+
+      - name: Build Lean 4.36.0 module with warnings as errors
+        working-directory: lean
+        run: |
+          lake build --wfail
+          lake env lean AuditAxioms.lean > axiom_audit.txt
+          cat axiom_audit.txt
+
+      - name: Enforce zero forbidden tokens and strict standard axiom profile
+        working-directory: lean
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          forbidden = ["sorry", "admit", "native_decide", "axiom "]
+          for fname in ("LoomisWhitney.lean", "AuditAxioms.lean"):
+              text = Path(fname).read_text(encoding="utf-8")
+              # Strip line comments before checking tokens
+              code = "\n".join(line.split("--")[0] for line in text.splitlines())
+              for tok in forbidden:
+                  assert tok not in code, f"Forbidden token {tok!r} found in {fname}"
+
+          audit = Path("axiom_audit.txt").read_text(encoding="utf-8")
+          allowed = {"propext", "Quot.sound"}
+          lines = [ln.strip() for ln in audit.splitlines() if ln.strip()]
+          assert len(lines) == 20, f"Expected 20 audited theorems, got {len(lines)}"
+          for ln in lines:
+              if "does not depend on any axioms" in ln:
+                  continue
+              m = re.search(r"depends on axioms:\s*\[([^\]]+)\]", ln)
+              assert m is not None, f"Unexpected audit line: {ln}"
+              axs = {a.strip() for a in m.group(1).split(",")}
+              assert axs.issubset(allowed), f"Disallowed axiom in: {ln}"
+          print("LEAN_CI_AUDIT_ALL_PASS: 20/20 theorems, axioms subset of {propext, Quot.sound}")
+          PY

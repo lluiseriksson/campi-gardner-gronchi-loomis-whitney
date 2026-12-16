@@ -1,0 +1,812 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\K}{\mathcal{K}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\Perim}{\operatorname{Perim}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\RHS}{\operatorname{RHS}}
+\newcommand{\LHS}{\operatorname{LHS}}
+\newcommand{\spann}{\operatorname{span}}
+
+\title{Resolution of Four Open Problems of Campi, Gardner, and Gronchi on Reverse and Dual Loomis-Whitney-Type Inequalities for Intrinsic Volumes}
+\author{Lluis Eriksson}
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve four of the five open problems posed in Section~7 of S.~Campi, R.~J.~Gardner, and P.~Gronchi, \emph{Reverse and dual Loomis-Whitney-type inequalities}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{368} (2016), 5093-5124 (\texttt{arXiv:1311.7076v2}), across all dimensions $n \ge 3$.
+First, we completely resolve Problem~7.2 for all $n \ge 3$ and $m \in \{1, \dots, n-1\}$: a compact convex set $K \subset \R^n$ with $\sum_{k=1}^n V_m(K | e_k^\perp)^2 > 0$ shares its coordinate-projection $m$-th intrinsic volumes with an $m$-dimensional compact convex set $L \subset \R^n$ if and only if $V_m(K | e_i^\perp)^2 \le \frac{1}{n-m} \sum_{k=1}^n V_m(K | e_k^\perp)^2$ for every $i = 1, \dots, n$, with constructive synthesis of $L$ via at most $n - 1$ real Givens rotations and exact coordinate-slab non-realizability threshold $\epsilon_*(n,m) = (\sqrt{(n-1)(n-1-m)} - (n-1-m))/m$ for all $1 \le m \le n - 2$.
+Second, we completely resolve Problem~7.4 in the negative for every $n \ge 3$ and $m \in \{1, \dots, n - 2\}$: no positive constant $c_3(n, m) > 0$ exists in $V_{m+1}(K)^{mn} \ge c_3 \prod_{i=1}^n V_m(K \cap e_i^\perp)^{m+1}$, as the ratio collapses at rate $\Theta(\epsilon^{m(n-m-1)}) \to 0$ even inside the conjectured equality class of $o$-symmetric coordinate cross-polytopes. We establish an exact four-way equivalence characterizing all homogeneous ordered-section exponent vectors $\alpha \in \R_{\ge 0}^n$ ($\sum_{j=1}^n \alpha_j = (m+1)/m$) that avoid collapse via the cone inequalities $\sum_{j=1}^r \alpha_j \ge r/m$ ($1 \le r \le m$), explaining why $m = n - 1$ (Meyer's theorem) is uniquely feasible for equal weights and yielding the explicit universal positive repair constant $c_{\mathrm{unc}}(n,m) = ((m+1)!\,\binom{n-1}{m}^{(m+1)/m})^{-1}$ for all unconditional convex bodies.
+Third, we refute Problem~7.5 as stated in $\R^3$ for general convex bodies (including bodies with $0 \in \operatorname{int}(K)$), via both the shifted orthogonal simplex (exact threshold $\epsilon_{\max} = 1 - ((48+24\sqrt{3})/(51+36\sqrt{2}))^{1/4} \approx 0.031758488399$) and the full one-axis asymmetric octahedron family $K(a_+, a_-, 1, 1)$ (strict violation for every $a_+ \neq a_-$, with rational witness $54 < 64$ at $(a_+, a_-) = (2, 1/2)$), and we prove a quantitative positive symmetry repair with exact equality rigidity for all $o$-symmetric coordinate bipyramids.
+Fourth, we completely resolve Problem~7.1 as stated for all compact convex sets $K \subset \R^n$ and all $1 \le m \le n - 2$ via a mixed-volume cube-inclusion inequality yielding the strictly sharper universal constant $(1 + \beta_{n-m-1})^{-1} < (n - m)^{-1/2}$, where $\beta_r = \sqrt{\pi}\,\Gamma((r+1)/2)/\Gamma(r/2)$, and we prove the conjectured sharp coordinate bound $V_m(K | e_k^\perp) \le \frac{1}{n-m}\sum_{i=1}^n V_m(K | e_i^\perp)$ together with the sharp reverse Cauchy-Schwarz constant $(n - m)^{-1}$ for all zonoids.
+All algebraic, combinatorial, and finite-witness cores are verified by a zero-float exact rational and interval verifier, 60-digit \texttt{mpmath} checks, adversarial tests, and a pure-\texttt{Init} Lean~4.36.0 formalization (20 named theorems, zero \texttt{sorry}, axioms contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+The classical Loomis-Whitney inequality~\cite{LooW49} bounds the $n$-dimensional volume of a compact set $K \subset \R^n$ from above by the geometric mean of the volumes of its coordinate hyperplane projections $K | e_i^\perp$, while Meyer's dual Loomis-Whitney inequality~\cite{Mey88} provides the sharp lower bound in terms of coordinate hyperplane sections:
+\begin{equation}\label{eq:meyer}
+V_n(K)^{n-1} \ge \frac{n!}{n^n} \prod_{i=1}^n V_{n-1}(K \cap e_i^\perp),
+\end{equation}
+with equality for a convex body $K \subset \R^n$ if and only if $K$ is an $o$-symmetric coordinate cross-polytope.
+Motivated by the 1983 conjecture of Betke and McMullen~\cite{BetM83} and earlier projection estimates of Campi and Gronchi~\cite{CamG11}, Campi, Gardner, and Gronchi~\cite{CGG16} (see also~\cite{CGrG18} for subsequent reverse Loomis-Whitney developments) carried out a systematic study of lower bounds for the $m$-th intrinsic volume $V_m(K)$ ($1 \le m \le n - 1$) in terms of coordinate projections $V_m(K | e_i^\perp)$ and coordinate sections $V_m(K \cap e_i^\perp)$.
+In Section~7 of~\cite{CGG16} (\texttt{arXiv:1311.7076v2}, revised December~9, 2013), they posed five explicit open problems (Problems~7.1 through~7.5).
+
+In this paper we resolve Problems~7.1, 7.2, 7.4, and~7.5 across all dimensions $n \ge 3$, while delineating sharply what remains open (specifically Problem~7.3, the sharp constant $(n-m)^{-1}$ in Problem~7.1 for non-zonoids with $2 \le m \le n - 3$, and the non-bipyramid $o$-symmetric case of Problem~7.5). Table~\ref{tab:overview} summarizes our resolutions relative to Section~7 of~\cite{CGG16}.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of resolutions of Section~7 Open Problems in Campi, Gardner, and Gronchi~\cite{CGG16} (\texttt{arXiv:1311.7076v2}).}
+\label{tab:overview}
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{8.0cm} @{}}
+\toprule
+Problem in~\cite{CGG16} & Statement & Resolution in this paper \\
+\midrule
+Problem~7.1 (\texttt{prob3}) & Does $\sum_{i=1}^n V_m(K|e_i^\perp)^2 \le (n-m)^{-1/2}(\sum_{i=1}^n V_m(K|e_i^\perp))^2$ hold for $2 \le m \le n-3$? & \textbf{Affirmative (Theorem~\ref{thm:prob3})}: proved for all compact convex sets $K \subset \R^n$ and all $1 \le m \le n-2$ with strictly sharper constant $(1+\beta_{n-m-1})^{-1} < (n-m)^{-1/2}$; sharp $(n-m)^{-1}$ and coordinate cap proved for all zonoids (non-zonoid sharp cap remains open for $2 \le m \le n-3$). \\
+\addlinespace
+Problem~7.2 (\texttt{prob2}) & Version of Theorem~6.5 (matching $m$-dimensional body in $\mathcal{P}(K,m)$) for $2 \le m \le n-2$? & \textbf{Affirmative, exact \emph{iff} (Theorem~\ref{thm:prob2})}: complete real Schur-Horn characterization for all $n \ge 3$, $1 \le m \le n-1$, constructive Givens synthesis, zonoid minimality, and exact slab threshold $\epsilon_*(n,m)$. \\
+\addlinespace
+Problem~7.3 (\texttt{prob4}) & Sharp $L_2$ constant $c_2(n,m)$ attained by regular coordinate cross-polytope? & Remains open (explicitly outside our claims). \\
+\addlinespace
+Problem~7.4 (\texttt{prob5}) & Does $V_{m+1}(K)^{mn} \ge c_3 \prod_{i=1}^n V_m(K \cap e_i^\perp)^{m+1}$ hold with $c_3 > 0$ for $1 \le m \le n-2$? & \textbf{Negative, all $n \ge 3$, $1 \le m \le n-2$ (Theorem~\ref{thm:prob5})}: $\inf = 0$ even on $o$-symmetric coordinate cross-polytopes at rate $\Theta(\epsilon^{m(n-m-1)})$; exact four-way cone \emph{iff} classification and explicit positive repair constant $c_{\mathrm{unc}}(n,m)$ for all unconditional bodies. \\
+\addlinespace
+Problem~7.5 (\texttt{prob5a}) & In $\R^3$, does $V_2(K)^2 \ge \frac{1}{16}(\sum s_i^2)^2 - \frac{1}{8}\sum s_i^4$ hold for all convex bodies $K$? & \textbf{Negative as stated (Theorem~\ref{thm:prob5a})}: refuted on standard simplex, shifted interior-origin simplex ($\epsilon < \epsilon_{\max}$), and every one-axis asymmetric octahedron $a_+ \neq a_-$; positive proof with stability and rigidity for all $o$-symmetric coordinate bipyramids (general non-bipyramid $o$-symmetric case remains open). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We now state our four main theorems precisely. Throughout, $\{e_1, \dots, e_n\}$ denotes the standard orthonormal basis of $\R^n$, $e_i^\perp = \{x \in \R^n : \langle x, e_i \rangle = 0\}$, $K | e_i^\perp$ is the orthogonal projection of $K$ onto $e_i^\perp$, and $V_m(K)$ denotes the $m$-th intrinsic volume of a compact convex set $K \subset \R^n$ (Section~\ref{sec:prelim}). A \emph{convex body} is a compact convex set with nonempty interior; a set $K$ is \emph{$o$-symmetric} if $-K = K$, and \emph{unconditional} if it is invariant under reflections across all coordinate hyperplanes $e_i^\perp$.
+
+\begin{theorem}[Complete Resolution of Problem~7.2]\label{thm:prob2}
+Let $n \ge 3$, let $m \in \{1, \dots, n - 1\}$, and let $K \subset \R^n$ be a compact convex set. Set $a_i := V_m(K | e_i^\perp)$ for $i = 1, \dots, n$, and assume $S := \sum_{k=1}^n a_k^2 > 0$.
+\begin{enumerate}
+\item[(a)] There exists an $m$-dimensional compact convex set $L \subset \R^n$ such that
+\begin{equation}\label{eq:matching}
+V_m(L | e_i^\perp) = V_m(K | e_i^\perp) \qquad (i = 1, \dots, n)
+\end{equation}
+if and only if
+\begin{equation}\label{eq:schurhorn}
+V_m(K | e_i^\perp)^2 \le \frac{1}{n - m} \sum_{k=1}^n V_m(K | e_k^\perp)^2 \qquad (i = 1, \dots, n).
+\end{equation}
+Whenever~\eqref{eq:schurhorn} holds, an $m$-dimensional subspace $E \subset \R^n$ supporting such a set $L$ (which may be chosen as an $m$-dimensional Euclidean ball, $m$-cube, or $m$-simplex in $E$) is constructed explicitly by at most $n - 1$ real planar Givens rotations, and every $m$-dimensional compact convex set $L$ satisfying~\eqref{eq:matching} has the uniquely determined intrinsic volume
+\begin{equation}\label{eq:unique-vm}
+V_m(L) = \left(\frac{1}{n - m} \sum_{k=1}^n V_m(K | e_k^\perp)^2\right)^{1/2}.
+\end{equation}
+\item[(b)] Whenever~\eqref{eq:schurhorn} holds and $1 \le m \le n - 2$, any $m$-dimensional zonoid $L \subset E$ satisfying~\eqref{eq:matching} attains equality in Theorem~5.1 of~\cite{CGG16} and therefore minimizes $V_m$ among all zonoids having the same coordinate-projection $m$-th intrinsic volumes as $K$.
+\item[(c)] For $m = n - 1$, condition~\eqref{eq:schurhorn} holds automatically for every compact convex set $K \subset \R^n$. For every $n \ge 3$ and $m \in \{1, \dots, n - 2\}$, the coordinate slab $P_\epsilon := [0, \epsilon] \times [0, 1]^{n-1}$ ($\epsilon > 0$) satisfies~\eqref{eq:schurhorn} if and only if
+\begin{equation}\label{eq:slab-threshold}
+\epsilon \ge \epsilon_*(n, m) := \frac{\sqrt{(n - 1)(n - 1 - m)} - (n - 1 - m)}{m} \in (0, 1).
+\end{equation}
+In particular, for every $n \ge 3$ and $1 \le m \le n - 2$, convex bodies failing~\eqref{eq:schurhorn} exist.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Degenerate case $S = 0$]
+If $\sum_{k=1}^n V_m(K | e_k^\perp)^2 = 0$, then no $m$-dimensional compact convex set $L$ (which necessarily has $V_m(L) > 0$ and therefore $\sum_{k=1}^n V_m(L | e_k^\perp)^2 = (n - m)V_m(L)^2 > 0$) can satisfy~\eqref{eq:matching}, whereas any compact convex set of dimension at most $m - 1$ satisfies~\eqref{eq:matching} trivially.
+\end{remark}
+
+\begin{theorem}[Complete Negative Resolution of Problem~7.4 and Feasibility Cone Classification]\label{thm:prob5}
+Fix integers $n \ge 3$ and $m \in \{1, \dots, n - 1\}$. For any convex body $K \subset \R^n$, let $s_i(K) := V_m(K \cap e_i^\perp)$ ($i = 1, \dots, n$) and let $s_{(1)}(K) \le s_{(2)}(K) \le \dots \le s_{(n)}(K)$ be their nondecreasing rearrangement. Let $\alpha = (\alpha_1, \dots, \alpha_n) \in \R_{\ge 0}^n$ satisfy the homogeneity relation $\sum_{j=1}^n \alpha_j = \frac{m + 1}{m}$. Then the following four statements are equivalent:
+\begin{enumerate}
+\item[(1)] There exists a constant $c > 0$ such that $V_{m+1}(K) \ge c \prod_{j=1}^n s_{(j)}(K)^{\alpha_j}$ for all unconditional convex bodies $K \subset \R^n$.
+\item[(2)] There exists a constant $c > 0$ such that $V_{m+1}(K) \ge c \prod_{j=1}^n s_{(j)}(K)^{\alpha_j}$ for all $o$-symmetric coordinate cross-polytopes $K \subset \R^n$.
+\item[(3)] There exists a constant $c > 0$ such that $V_{m+1}(K) \ge c \prod_{j=1}^n s_{(j)}(K)^{\alpha_j}$ for all coordinate boxes $K \subset \R^n$.
+\item[(4)] The partial sums of $\alpha$ satisfy the cone inequalities
+\begin{equation}\label{eq:cone}
+\sum_{j=1}^r \alpha_j \ge \frac{r}{m} \qquad \text{for every } r \in \{1, \dots, m\}.
+\end{equation}
+\end{enumerate}
+Moreover:
+\begin{enumerate}
+\item[(a)] \textup{(Universal unconditional repair.)} Whenever~\eqref{eq:cone} holds, statement~\textup{(1)} holds uniformly for all $\alpha$ in the cone~\eqref{eq:cone} and all unconditional convex bodies $K \subset \R^n$ with the explicit constant
+\begin{equation}\label{eq:c-unc}
+c_{\mathrm{unc}}(n, m) := \frac{1}{(m + 1)!\, \binom{n - 1}{m}^{(m + 1)/m}}.
+\end{equation}
+\item[(b)] \textup{(Explicit collapse rate.)} Whenever~\eqref{eq:cone} fails at some $r \in \{1, \dots, m\}$ with deficit $\delta_r := \frac{r}{m} - \sum_{j=1}^r \alpha_j > 0$, both the coordinate box $B_{\epsilon, r} := [-1, 1]^r \times [-\epsilon, \epsilon]^{n-r}$ and the $o$-symmetric coordinate cross-polytope $C_{\epsilon, r} := \conv\{\pm e_1, \dots, \pm e_r, \pm \epsilon e_{r+1}, \dots, \pm \epsilon e_n\}$ ($0 < \epsilon \le 1$) satisfy
+\begin{equation}\label{eq:r-collapse}
+\frac{V_{m+1}(B_{\epsilon, r})}{\prod_{j=1}^n s_{(j)}(B_{\epsilon, r})^{\alpha_j}} = \Theta(\epsilon^{\delta_r}) \to 0, \qquad
+\frac{V_{m+1}(C_{\epsilon, r})}{\prod_{j=1}^n s_{(j)}(C_{\epsilon, r})^{\alpha_j}} = O(\epsilon^{\delta_r}) \to 0 \quad (\epsilon \to 0^+).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Negative Resolution of Problem~7.4]\label{cor:prob5}
+For $n \ge 3$ and $m \in \{1, \dots, n - 1\}$, the equal-weight symmetric exponent vector $\alpha_1 = \dots = \alpha_n = \frac{m + 1}{m n}$ satisfies~\eqref{eq:cone} if and only if $m = n - 1$ (Meyer's theorem~\eqref{eq:meyer}). For every $n \ge 3$ and every $m \in \{1, \dots, n - 2\}$, no positive constant $c_3(n, m) > 0$ satisfies $V_{m+1}(K)^{m n} \ge c_3 \prod_{i=1}^n V_m(K \cap e_i^\perp)^{m+1}$ for all convex bodies $K \subset \R^n$; indeed, along both $B_{\epsilon, m}$ and the $o$-symmetric coordinate cross-polytope $C_{\epsilon, m}$ ($0 < \epsilon \le 1$),
+\[
+\frac{V_{m+1}(C_{\epsilon, m})^{m n}}{\prod_{i=1}^n V_m(C_{\epsilon, m} \cap e_i^\perp)^{m + 1}}
+\le (m!)^{n(m+1)} \binom{n}{m + 1}^{m n} \epsilon^{m(n - m - 1)} \to 0 \qquad (\epsilon \to 0^+).
+\]
+\end{corollary}
+
+For a convex body $K \subset \R^3$, denote $s_i := V_1(K \cap e_i^\perp)$ ($i = 1, 2, 3$) and define the Heron functional from Problem~7.5 of~\cite{CGG16} by
+\begin{equation}\label{eq:heron-rhs}
+\mathcal{H}(K) := \frac{1}{16}\left(\sum_{i=1}^3 s_i^2\right)^2 - \frac{1}{8}\sum_{i=1}^3 s_i^4.
+\end{equation}
+
+\begin{theorem}[Problem~7.5: Refutation as Stated and $o$-Symmetric Bipyramid Repair]\label{thm:prob5a}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textup{(Refutation for general convex bodies, including $0 \in \operatorname{int}(K)$.)}
+The inequality $V_2(K)^2 \ge \mathcal{H}(K)$ fails for convex bodies $K \subset \R^3$:
+\begin{enumerate}
+\item[(i)] For the shifted orthogonal simplex $T_\epsilon := \conv\{0, e_1, e_2, e_3\} - \epsilon(1, 1, 1)$ with $\epsilon \in [0, 1/3)$ (so $0 \in \operatorname{int}(T_\epsilon)$ for all $\epsilon \in (0, 1/3)$), one has $V_2(T_\epsilon)^2 = \frac{48 + 24\sqrt{3}}{64}$ and $\mathcal{H}(T_\epsilon) = (1 - \epsilon)^4 \frac{51 + 36\sqrt{2}}{64}$. Consequently, $V_2(T_\epsilon)^2 < \mathcal{H}(T_\epsilon)$ holds if and only if
+\begin{equation}\label{eq:eps-max}
+0 \le \epsilon < \epsilon_{\max} := 1 - \left(\frac{48 + 24\sqrt{3}}{51 + 36\sqrt{2}}\right)^{1/4} \approx 0.031758488399.
+\end{equation}
+At $\epsilon = 0$ the ratio is $V_2(T_0)^2 / \mathcal{H}(T_0) \approx 0.878890546548$; at the rational interior-origin point $\epsilon = 1/50$, the ratio is $V_2(T_{1/50})^2 / \mathcal{H}(T_{1/50}) \approx 0.952863059093$.
+\item[(ii)] For every one-axis asymmetric coordinate octahedron
+\[
+K(a_+, a_-, 1, 1) := \conv\{(a_+, 0, 0), (-a_-, 0, 0), (0, \pm 1, 0), (0, 0, \pm 1)\}
+\]
+with $a_+, a_- \ge 0$ (which has $0 \in \operatorname{int}(K)$ whenever $a_+, a_- > 0$), one has
+\begin{equation}\label{eq:asym-oct-viol}
+V_2\big(K(a_+, a_-, 1, 1)\big)^2 \le \mathcal{H}\big(K(a_+, a_-, 1, 1)\big),
+\end{equation}
+with strict inequality if and only if $a_+ \neq a_-$. In particular, for $K(2, 1/2, 1, 1)$ ($0 \in \operatorname{int}(K)$), $\mathcal{H} = 37/2$ is rational while $V_2^2 = 21/2 + 3\sqrt{6} < 37/2$ (equivalent to $54 < 64$), giving ratio $\approx 0.964782120451$.
+\end{enumerate}
+\item[(b)] \textup{(Positive symmetry repair with quantitative stability and equality rigidity.)} Let $K = \conv(D_1 \cup \{\pm a e_1\}) \subset \R^3$ be any $o$-symmetric coordinate bipyramid, where $a > 0$ and $D_1 \subset e_1^\perp$ is an arbitrary $o$-symmetric planar convex body with coordinate half-intercepts $b, c > 0$ (so $D_1 \cap \R e_2 = [-b, b]e_2$ and $D_1 \cap \R e_3 = [-c, c]e_3$). Then
+\begin{equation}\label{eq:bipyramid-stab}
+V_2(K)^2 - \mathcal{H}(K) \ge \big(\Area(D_1)^2 - 4 b^2 c^2\big) + \left(\frac{1}{4} V_1(D_1)^2 - (b^2 + c^2)\right)^2 \ge 0,
+\end{equation}
+with equality $V_2(K)^2 = \mathcal{H}(K)$ if and only if $K$ is an $o$-symmetric coordinate cross-polytope.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Complete Resolution of Problem~7.1 and Zonoid Resolution of Conjecture~\eqref{eq:cgconj}]\label{thm:prob3}
+Let $n \ge 3$ and $m \in \{1, \dots, n - 2\}$. Define
+\begin{equation}\label{eq:beta-def}
+\beta_r := \frac{r}{2} \frac{\kappa_r}{\kappa_{r-1}} = \frac{\sqrt{\pi}\, \Gamma((r + 1)/2)}{\Gamma(r / 2)} \qquad (r \in \N_{\ge 1}),
+\end{equation}
+where $\kappa_k = \pi^{k/2}/\Gamma(k/2 + 1)$ is the volume of the $k$-dimensional unit Euclidean ball.
+\begin{enumerate}
+\item[(a)] \textup{(Universal bound resolving Problem~7.1 for all compact convex sets.)} For every compact convex set $K \subset \R^n$ and every $k \in \{1, \dots, n\}$,
+\begin{equation}\label{eq:universal-cap}
+V_m(K | e_k^\perp) \le \frac{1}{1 + \beta_{n - m - 1}} \sum_{i=1}^n V_m(K | e_i^\perp),
+\end{equation}
+and consequently
+\begin{equation}\label{eq:universal-rcs}
+\sum_{i=1}^n V_m(K | e_i^\perp)^2
+\le \frac{1}{1 + \beta_{n - m - 1}} \left(\sum_{i=1}^n V_m(K | e_i^\perp)\right)^2
+\le \frac{1}{\sqrt{n - m}} \left(\sum_{i=1}^n V_m(K | e_i^\perp)\right)^2,
+\end{equation}
+where the second inequality is strict whenever $\sum_{i=1}^n V_m(K | e_i^\perp) > 0$, because $1 + \beta_r > \sqrt{r + 1}$ holds for every integer $r \ge 1$. At $m = n - 2$ ($r = 1$), $\beta_1 = 1$ and~\eqref{eq:universal-cap} recovers Lemma~6.3 of~\cite{CGG16}.
+\item[(b)] \textup{(Sharp coordinate cap and reverse Cauchy-Schwarz for all zonoids.)} For every zonoid $K \subset \R^n$, the conjecture posed in Section~6 of~\cite{CGG16},
+\begin{equation}\label{eq:cgconj}
+V_m(K | e_k^\perp) \le \frac{1}{n - m} \sum_{i=1}^n V_m(K | e_i^\perp) \qquad (k = 1, \dots, n),
+\end{equation}
+holds, and therefore the sharp reverse Cauchy-Schwarz inequality
+\begin{equation}\label{eq:sharp-rcs}
+\sum_{i=1}^n V_m(K | e_i^\perp)^2 \le \frac{1}{n - m} \left(\sum_{i=1}^n V_m(K | e_i^\perp)\right)^2
+\end{equation}
+holds. For a zonotope $Z = \sum_{j=1}^N [0, v_j]$ with $\sum_{i=1}^n V_m(Z | e_i^\perp) > 0$, equality holds in~\eqref{eq:cgconj} at a fixed index $k$ if and only if every $m$-tuple of linearly independent generators spans a coordinate $m$-plane contained in $e_k^\perp$, and equality holds in~\eqref{eq:sharp-rcs} if and only if $Z$ is contained in a single coordinate $m$-plane (up to translation).
+\item[(c)] \textup{(Mixed-volume equivalence for the remaining sharp conjecture.)} For fixed $n \ge 3$ and $1 \le m \le n - 2$ with $d := n - 1$, inequality~\eqref{eq:cgconj} holds for all compact convex sets $K \subset \R^n$ if and only if every compact convex set $L \subset \R^d$ satisfies
+\begin{equation}\label{eq:mv-equiv}
+\frac{1}{\kappa_{d - 1 - m}} V\big(L[m], B_2^d[d - 1 - m], [0, 1]^d\big)
+\ge \frac{1}{\kappa_{d - m}} V\big(L[m], B_2^d[d - 1 - m], B_2^d\big).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\section{Preliminaries and Geometric Formulas}\label{sec:prelim}
+
+We recall standard definitions and identities from convex geometry~\cite{Gar06, Sch14, CGG16}.
+Let $\K^n$ be the family of nonempty compact convex sets in $\R^n$, and let $B_2^n$ be the Euclidean unit ball of volume $\kappa_n = \pi^{n/2}/\Gamma(n/2 + 1)$ (with $\kappa_0 = 1$, $\kappa_1 = 2$, $\kappa_2 = \pi$).
+For $K \in \K^n$, the \emph{intrinsic volumes} $V_0(K), V_1(K), \dots, V_n(K)$ are defined by Steiner's formula:
+\begin{equation}\label{eq:steiner}
+\vol_n(K + t B_2^n) = \sum_{m=0}^n \kappa_{n - m} V_m(K)\, t^{n - m} \qquad (t \ge 0).
+\end{equation}
+In terms of mixed volumes $V(K_1, \dots, K_n)$ (where $K[r]$ denotes $K$ repeated $r$ times),~\eqref{eq:steiner} yields
+\begin{equation}\label{eq:vm-mixed}
+V_m(K) = \frac{\binom{n}{m}}{\kappa_{n - m}}\, V\big(K[m], B_2^n[n - m]\big) \qquad (0 \le m \le n).
+\end{equation}
+Intrinsic volumes are invariant under rigid motions and ambient dimension embedding, homogeneous of degree $m$, continuous in the Hausdorff metric, and monotone under set inclusion ($K \subseteq L \implies V_m(K) \le V_m(L)$). Moreover, they decrease under orthogonal projection onto any linear subspace $H \subset \R^n$: $V_m(K | H) \le V_m(K)$~\cite{Sch14, CGG16}. For a convex body $K \subset \R^n$, $V_n(K) = \vol_n(K)$, $V_{n-1}(K) = \frac{1}{2} S(K)$ (half the surface area), and in $\R^2$, $V_1(K) = \frac{1}{2} \Perim(K)$ (half the perimeter; for a line segment of length $\ell$, $V_1 = \ell$).
+
+We also use four exact formulas:
+\begin{enumerate}
+\item \emph{Coordinate boxes.} For $B = \prod_{i=1}^n [-\ell_i, \ell_i]$ ($\ell_i \ge 0$), $V_m(B) = 2^m e_m(\ell_1, \dots, \ell_n)$, where $e_m(\ell_1, \dots, \ell_n) = \sum_{|I| = m} \prod_{i \in I} \ell_i$ is the $m$-th elementary symmetric polynomial (and similarly $V_m(\prod_{i=1}^n [0, \ell_i]) = e_m(\ell_1, \dots, \ell_n)$).
+\item \emph{Coordinate cross-polytopes.} For $C = \conv\{\pm \ell_1 e_1, \dots, \pm \ell_m e_m\} \subset \spann\{e_1, \dots, e_m\}$, $V_m(C) = \vol_m(C) = \frac{2^m}{m!} \prod_{i=1}^m \ell_i$.
+\item \emph{Cauchy-Binet projection of $m$-dimensional sets.} If $L \in \K^n$ lies in an affine $m$-plane $x_0 + E$ ($E \in G(n, m)$), then for every $i \in \{1, \dots, n\}$,
+\begin{equation}\label{eq:cb-proj}
+V_m(L | e_i^\perp) = \vol_m(L | e_i^\perp) = V_m(L)\, \sqrt{1 - \|P_E e_i\|_2^2} = V_m(L)\, \|P_{E^\perp} e_i\|_2,
+\end{equation}
+where $P_E$ and $P_{E^\perp} = I_n - P_E$ denote the orthogonal projections onto $E$ and $E^\perp$. Indeed, choosing an orthonormal basis $u_1, \dots, u_m$ of $E$ and forming the $n \times m$ matrix $U = [u_1 \cdots u_m]$, the Gram matrix of the projected basis $P_{e_i^\perp} U$ is $U^T (I_n - e_i e_i^T) U = I_m - (U^T e_i)(U^T e_i)^T$, whose determinant equals $1 - \|U^T e_i\|_2^2 = 1 - \|P_E e_i\|_2^2 = \|P_{E^\perp} e_i\|_2^2$.
+\item \emph{Zonotope intrinsic volumes.} For a zonotope $Z = \sum_{j=1}^N [0, v_j] \subset \R^n$ and $1 \le m \le n$,
+\begin{equation}\label{eq:zonotope-vm}
+V_m(Z) = \sum_{J \in \binom{[N]}{m}} \vol_m\big(P(v_J)\big),
+\end{equation}
+where $P(v_J) = \sum_{j \in J} [0, v_j]$ is the $m$-dimensional parallelepiped spanned by $\{v_j : j \in J\}$~\cite[Section~5.3]{Sch14}.
+\end{enumerate}
+
+\section{Proof of Theorem~\ref{thm:prob2} (Problem~7.2)}\label{sec:prob2}
+
+We first give a completely self-contained, elementary proof of the real Schur-Horn theorem~\cite{Sch23, Hor54} specialized to rank-$r$ orthogonal projections, taking advantage of the zero-off-diagonal invariant of idempotent symmetric matrices.
+
+\begin{lemma}[Constructive Real Schur-Horn Synthesis for Orthogonal Projections]\label{lem:schur-horn}
+Let $n \ge 2$ and $r \in \{1, \dots, n - 1\}$, and let $d = (d_1, \dots, d_n) \in \R^n$ satisfy $0 \le d_i \le 1$ for all $i = 1, \dots, n$ and $\sum_{i=1}^n d_i = r$. Then there exists a real symmetric orthogonal projection matrix $Q \in \R^{n \times n}$ ($Q^T = Q$, $Q^2 = Q$, $\tr(Q) = r$) with diagonal entries $Q_{ii} = d_i$ for all $i = 1, \dots, n$, obtained from $\diag(1, \dots, 1, 0, \dots, 0)$ by at most $n - 1$ real planar Givens rotations and a coordinate permutation.
+\end{lemma}
+
+\begin{proof}
+By conjugating at the end by a permutation matrix, we may assume without loss of generality that $1 \ge d_1 \ge d_2 \ge \dots \ge d_n \ge 0$.
+Start with $Q^{(0)} := \diag(\underbrace{1, \dots, 1}_{r}, \underbrace{0, \dots, 0}_{n - r})$. We construct real symmetric orthogonal projections $Q^{(0)}, Q^{(1)}, \dots, Q^{(n-1)}$ by orthogonal conjugation ($Q^{(t)} = G_t Q^{(t-1)} G_t^T$) maintaining the following invariant after step $t \in \{0, 1, \dots, n - 1\}$:
+\begin{itemize}
+\item[(I1)] $Q^{(t)}_{ii} = d_i$ for all $1 \le i \le t$;
+\item[(I2)] among the remaining diagonal entries $\{Q^{(t)}_{jj} : t + 1 \le j \le n\}$, at most one entry lies strictly in $(0, 1)$, and all other remaining diagonal entries belong to $\{0, 1\}$.
+\end{itemize}
+For $t = 0$, (I1) is vacuous and (I2) holds with zero entries in $(0, 1)$. Observe also that for any real symmetric orthogonal projection $Q$ ($Q^T = Q = Q^2$), the identity $\sum_{k=1}^n Q_{ik}^2 = (Q^2)_{ii} = Q_{ii}$ implies
+\begin{equation}\label{eq:zero-offdiag}
+\sum_{k \neq i} Q_{ik}^2 = Q_{ii}(1 - Q_{ii}).
+\end{equation}
+Hence whenever $Q_{ii} \in \{0, 1\}$, we have $Q_{ik} = Q_{ki} = 0$ for all $k \neq i$.
+
+Now assume (I1)-(I2) hold after step $t$ ($0 \le t \le n - 2$), and write $Q := Q^{(t)}$ and $\tau := d_{t+1} \in [0, 1]$. Note that by trace invariance and (I1),
+\begin{equation}\label{eq:rem-trace}
+\sum_{j=t+1}^n Q_{jj} = r - \sum_{i=1}^t d_i = \sum_{j=t+1}^n d_j.
+\end{equation}
+If some index $p \in \{t+1, \dots, n\}$ already satisfies $Q_{pp} = \tau$, we simply swap indices $t + 1$ and $p$ (a signed permutation / Givens rotation of angle $\pi/2$), preserving (I1) and (I2).
+
+Otherwise, $Q_{jj} \neq \tau$ for all $j \in \{t+1, \dots, n\}$. We claim that $\tau \in (0, 1)$ and there exist indices $p, q \in \{t+1, \dots, n\}$ with $Q_{pp} > \tau > Q_{qq}$ such that at least one of $Q_{pp}, Q_{qq}$ belongs to $\{0, 1\}$.
+Indeed:
+\begin{itemize}
+\item If $\tau = 1$, then $d_1 = \dots = d_{t+1} = 1$, so if no remaining $Q_{jj}$ equaled $1$, invariant (I2) would give $\sum_{j=t+1}^n Q_{jj} < 1 \le \sum_{j=t+1}^n d_j$, contradicting~\eqref{eq:rem-trace}.
+\item If $\tau = 0$, then $d_{t+1} = \dots = d_n = 0$, so~\eqref{eq:rem-trace} forces $\sum_{j=t+1}^n Q_{jj} = 0$, hence every remaining $Q_{jj} = 0 = \tau$, contradiction.
+\item Thus $\tau \in (0, 1)$. If no remaining entry lies in $(0, 1)$, then since $0 < \tau \le \sum_{j=t+1}^n d_j = \sum_{j=t+1}^n Q_{jj}$ and $\sum_{j=t+1}^n (1 - Q_{jj}) = \sum_{j=t+1}^n (1 - d_j) \ge 1 - \tau > 0$, there must exist $p$ with $Q_{pp} = 1$ and $q$ with $Q_{qq} = 0$.
+\item If there is a unique remaining entry $x := Q_{ff} \in (0, 1)$ ($f \ge t + 1$), then either $\tau > x$ or $\tau < x$.
+  If $\tau > x$, then $\sum_{j=t+1}^n Q_{jj} = \sum_{j=t+1}^n d_j \ge \tau > x$ implies there exists $p \in \{t+1, \dots, n\}$ with $Q_{pp} = 1$; we set $q := f$ (so $Q_{pp} = 1 > \tau > x = Q_{qq}$).
+  If $\tau < x$, then $\sum_{j=t+1}^n (1 - Q_{jj}) = \sum_{j=t+1}^n (1 - d_j) \ge 1 - \tau > 1 - x$ implies there exists $q \in \{t+1, \dots, n\}$ with $Q_{qq} = 0$; we set $p := f$ (so $Q_{pp} = x > \tau > 0 = Q_{qq}$).
+\end{itemize}
+In every case, $a := Q_{pp}$ and $c := Q_{qq}$ satisfy $0 \le c < \tau < a \le 1$, and at least one of $a, c$ lies in $\{0, 1\}$, so by~\eqref{eq:zero-offdiag} we have $Q_{pq} = Q_{qp} = 0$.
+Choose $\theta \in (0, \pi/2)$ by the explicit formula
+\[
+\cos^2\theta := \frac{\tau - c}{a - c} \in (0, 1), \qquad \sin^2\theta := \frac{a - \tau}{a - c} \in (0, 1),
+\]
+and let $G$ be the real Givens rotation in the $(p, q)$-plane with $2 \times 2$ block $\begin{pmatrix}\cos\theta & -\sin\theta \\ \sin\theta & \cos\theta\end{pmatrix}$. Conjugating $Q$ to $\widetilde{Q} := G Q G^T$ leaves all diagonal entries outside $\{p, q\}$ untouched (so (I1) is preserved), while the $(p, q)$ block $\diag(a, c)$ transforms to
+\[
+\begin{pmatrix}
+a\cos^2\theta + c\sin^2\theta & (a - c)\sin\theta\cos\theta \\
+(a - c)\sin\theta\cos\theta & a\sin^2\theta + c\cos^2\theta
+\end{pmatrix}
+= \begin{pmatrix}
+\tau & (a - c)\sin\theta\cos\theta \\
+(a - c)\sin\theta\cos\theta & a + c - \tau
+\end{pmatrix}.
+\]
+Because $0 \le c < \tau < a \le 1$, we have $0 < a + c - \tau < 1$. Swapping index $p$ with $t + 1$ (if $p \neq t + 1$) fixes $Q^{(t+1)}_{t+1, t+1} = \tau = d_{t+1}$, and the only remaining entry in $(0, 1)$ is $a + c - \tau$, restoring (I2). After $t = n - 1$ steps, $Q^{(n-1)}_{ii} = d_i$ for $1 \le i \le n - 1$, and~\eqref{eq:rem-trace} forces $Q^{(n-1)}_{nn} = d_n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prob2}]
+\emph{Part~(a).} ($\Rightarrow$) Suppose $L \in \K^n$ is an $m$-dimensional compact convex set satisfying~\eqref{eq:matching}, lying in $x_0 + E$ with $E \in G(n, m)$. By~\eqref{eq:cb-proj}, $a_i^2 = V_m(L | e_i^\perp)^2 = V_m(L)^2 d_i$, where $d_i := \|P_{E^\perp} e_i\|_2^2 = \langle P_{E^\perp} e_i, e_i \rangle$. Since $P_{E^\perp}$ is an orthogonal projection of rank $n - m$, we have $0 \le d_i \le 1$ for all $i$ and $\sum_{k=1}^n d_k = \tr(P_{E^\perp}) = n - m$. Summing over $k$ yields $S = \sum_{k=1}^n a_k^2 = (n - m) V_m(L)^2$, proving~\eqref{eq:unique-vm}. Then $a_i^2 = V_m(L)^2 d_i \le V_m(L)^2 = S / (n - m)$, establishing~\eqref{eq:schurhorn}.
+
+($\Leftarrow$) Conversely, assume $S > 0$ and~\eqref{eq:schurhorn} holds. Set $d_i := (n - m) a_i^2 / S$ for $i = 1, \dots, n$. Then $0 \le d_i \le 1$ by~\eqref{eq:schurhorn}, and $\sum_{i=1}^n d_i = n - m \in \{1, \dots, n - 1\}$. By Lemma~\ref{lem:schur-horn}, at most $n - 1$ real Givens rotations construct a real symmetric orthogonal projection $Q \in \R^{n \times n}$ of rank $n - m$ with $Q_{ii} = d_i$ for all $i$. Let $E := \ker(Q) \in G(n, m)$, so that $P_{E^\perp} = Q$. Choose any $m$-dimensional compact convex set $L \subset E$ with $\vol_m(L) = (S / (n - m))^{1/2}$ (for example, an $m$-dimensional Euclidean ball, $m$-cube, or $m$-simplex in $E$). By~\eqref{eq:cb-proj},
+\begin{align*}
+V_m(L | e_i^\perp) &= V_m(L)\sqrt{\langle Q e_i, e_i \rangle} \\
+&= \left(\frac{S}{n - m}\right)^{1/2} \left(\frac{(n - m) a_i^2}{S}\right)^{1/2}
+= a_i = V_m(K | e_i^\perp) \qquad (i = 1, \dots, n).
+\end{align*}
+
+\emph{Part~(b).} By Theorem~5.1 of~\cite{CGG16}, every zonoid $Z \subset \R^n$ with $V_m(Z | e_i^\perp) = V_m(K | e_i^\perp)$ ($i = 1, \dots, n$) satisfies $V_m(Z)^2 \ge \frac{1}{n - m} \sum_{k=1}^n V_m(K | e_k^\perp)^2$. By~\eqref{eq:unique-vm}, any $m$-dimensional zonoid $L \subset E$ satisfying~\eqref{eq:matching} (such as an $m$-ball or $m$-parallelepiped in $E$) achieves equality and is therefore a $V_m$-minimizer among all zonoids in $\mathcal{P}(K, m)$.
+
+\emph{Part~(c).} When $m = n - 1$, $n - m = 1$ and $a_i^2 \le \sum_{k=1}^n a_k^2$ is automatic. Now fix $n \ge 3$, $1 \le m \le n - 2$, and $P_\epsilon = [0, \epsilon] \times [0, 1]^{n-1}$ ($\epsilon > 0$). By the box intrinsic-volume formula,
+\[
+a_1 = V_m(P_\epsilon | e_1^\perp) = \binom{n - 1}{m}, \qquad
+a_i = V_m(P_\epsilon | e_i^\perp) = \binom{n - 2}{m} + \binom{n - 2}{m - 1} \epsilon \qquad (i = 2, \dots, n).
+\]
+Using $\binom{n - 2}{m} = \frac{n - 1 - m}{n - 1}\binom{n - 1}{m}$ and $\binom{n - 2}{m - 1} = \frac{m}{n - 1}\binom{n - 1}{m}$, we have
+\[
+a_2 = \dots = a_n = \frac{n - 1 - m + m\epsilon}{n - 1}\, a_1.
+\]
+Notice that for $0 < \epsilon \le 1$, $a_2 \le a_1$, while for $\epsilon \ge 1$, $a_2 \ge a_1$ and $(n - m) a_2^2 \le (n - 1) a_2^2 < a_1^2 + (n - 1) a_2^2$ automatically (since $m \ge 1$). Hence~\eqref{eq:schurhorn} holds for $P_\epsilon$ if and only if $(n - m) a_1^2 \le a_1^2 + (n - 1) a_2^2$, i.e., $(n - 1 - m) a_1^2 \le (n - 1) a_2^2$. Substituting $a_2 / a_1$ yields
+\[
+n - 1 - m \le \frac{(n - 1 - m + m\epsilon)^2}{n - 1}
+\iff n - 1 - m + m\epsilon \ge \sqrt{(n - 1)(n - 1 - m)}
+\iff \epsilon \ge \epsilon_*(n, m).
+\]
+Since $1 \le m \le n - 2$, we have $n - 1 > n - 1 - m \ge 1$, so $0 < \sqrt{(n-1)(n-1-m)} - (n-1-m) < (n-1) - (n-1-m) = m$, whence $\epsilon_*(n, m) \in (0, 1)$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:prob5} and Corollary~\ref{cor:prob5} (Problem~7.4)}\label{sec:prob5}
+
+We begin with two elementary lemmas on order statistics and elementary symmetric polynomials.
+
+\begin{lemma}[Order-Statistic Monotonicity]\label{lem:order-stat}
+If $x_1, \dots, x_n \in \R$ and $y_1, \dots, y_n \in \R$ satisfy $x_i \le y_i$ for all $i = 1, \dots, n$, then their nondecreasing rearrangements satisfy $x_{(j)} \le y_{(j)}$ for all $j = 1, \dots, n$.
+\end{lemma}
+
+\begin{proof}
+Fix $j \in \{1, \dots, n\}$. There are at least $j$ indices $i$ with $y_i \le y_{(j)}$. For each such index, $x_i \le y_i \le y_{(j)}$, so at least $j$ entries of $x$ are at most $y_{(j)}$, which forces $x_{(j)} \le y_{(j)}$.
+\end{proof}
+
+\begin{lemma}[Elementary Symmetric Upper Bound]\label{lem:esym-ub}
+Let $n \ge 3$, $m \in \{1, \dots, n - 1\}$, and $a_1 \ge a_2 \ge \dots \ge a_n > 0$. Write $a_{\setminus j} := (a_1, \dots, \widehat{a_j}, \dots, a_n)$. Then $e_m(a_{\setminus 1}) \le e_m(a_{\setminus 2}) \le \dots \le e_m(a_{\setminus n})$, and
+\begin{align}
+e_m(a_{\setminus j}) &\le \binom{n - 1}{m} \frac{a_1 \cdots a_{m+1}}{a_j} && (1 \le j \le m), \label{eq:em-ub-1} \\
+e_m(a_{\setminus j}) &\le \binom{n - 1}{m} a_1 \cdots a_m && (m + 1 \le j \le n). \label{eq:em-ub-2}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+For $1 \le j < k \le n$, $e_m(a_{\setminus k}) - e_m(a_{\setminus j}) = (a_j - a_k) e_{m-1}(a_{\setminus \{j, k\}}) \ge 0$, so $e_m(a_{\setminus j})$ is nondecreasing in $j$. Every term $\prod_{i \in I} a_i$ in $e_m(a_{\setminus j})$ corresponds to an $m$-subset $I \subseteq \{1, \dots, n\} \setminus \{j\}$, of which there are $\binom{n-1}{m}$. Because $a_1 \ge \dots \ge a_n > 0$, the largest possible product of $m$ elements from $\{1, \dots, n\} \setminus \{j\}$ is achieved by taking the $m$ smallest available indices: for $1 \le j \le m$ those indices are $\{1, \dots, m + 1\} \setminus \{j\}$, yielding $\frac{a_1 \cdots a_{m+1}}{a_j}$; for $m + 1 \le j \le n$ those indices are $\{1, \dots, m\}$, yielding $a_1 \cdots a_m$. Summing over the $\binom{n-1}{m}$ subsets gives~\eqref{eq:em-ub-1} and~\eqref{eq:em-ub-2}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prob5}]
+The implications $(1) \implies (2)$ and $(1) \implies (3)$ are immediate because every $o$-symmetric coordinate cross-polytope and every coordinate box is an unconditional convex body.
+
+\emph{Proof of $(2) \implies (4)$, $(3) \implies (4)$, and Part~(b).}
+Suppose~\eqref{eq:cone} fails at some $r \in \{1, \dots, m\}$, so $\delta_r := \frac{r}{m} - \sum_{j=1}^r \alpha_j > 0$. For $0 < \epsilon \le 1$, consider $B_{\epsilon, r} = [-1, 1]^r \times [-\epsilon, \epsilon]^{n-r}$ and $C_{\epsilon, r} = \conv\{\pm e_1, \dots, \pm e_r, \pm \epsilon e_{r+1}, \dots, \pm \epsilon e_n\}$.
+
+Every $(m + 1)$-subset of $\{1, \dots, n\}$ contains at most $r$ indices from $\{1, \dots, r\}$ and hence at least $m + 1 - r$ indices from $\{r + 1, \dots, n\}$. Therefore, since $0 < \epsilon \le 1$,
+\[
+V_{m+1}(C_{\epsilon, r}) \le V_{m+1}(B_{\epsilon, r}) = 2^{m+1} e_{m+1}(\underbrace{1, \dots, 1}_{r}, \underbrace{\epsilon, \dots, \epsilon}_{n-r}) \le 2^{m+1} \binom{n}{m + 1} \epsilon^{m + 1 - r},
+\]
+and the leading term of $V_{m+1}(B_{\epsilon, r})$ is $2^{m+1}\binom{n-r}{m+1-r}\epsilon^{m+1-r} > 0$ (since $n - r \ge m + 1 - r \ge 1$).
+
+Now consider the coordinate sections $C_{\epsilon, r} \cap e_i^\perp \subseteq B_{\epsilon, r} \cap e_i^\perp$:
+\begin{itemize}
+\item For $i \in \{1, \dots, r\}$, $C_{\epsilon, r} \cap e_i^\perp$ contains an $m$-dimensional coordinate cross-polytope with $r - 1$ axes of half-length $1$ and $m - r + 1$ axes of half-length $\epsilon$ (feasible since $n - r \ge m + 1 - r$). Thus
+\[
+\frac{2^m}{m!}\, \epsilon^{m + 1 - r} \le V_m(C_{\epsilon, r} \cap e_i^\perp) \le V_m(B_{\epsilon, r} \cap e_i^\perp) \le 2^m \binom{n - 1}{m} \epsilon^{m + 1 - r}.
+\]
+\item For $i \in \{r + 1, \dots, n\}$, $C_{\epsilon, r} \cap e_i^\perp$ contains an $m$-dimensional coordinate cross-polytope with $r$ axes of half-length $1$ and $m - r$ axes of half-length $\epsilon$ (feasible since $n - r - 1 \ge m - r$, as $m \le n - 1$). Thus
+\[
+\frac{2^m}{m!}\, \epsilon^{m - r} \le V_m(C_{\epsilon, r} \cap e_i^\perp) \le V_m(B_{\epsilon, r} \cap e_i^\perp) \le 2^m \binom{n - 1}{m} \epsilon^{m - r}.
+\]
+\end{itemize}
+Because $\epsilon^{m+1-r} \le \epsilon^{m-r}$, Lemma~\ref{lem:order-stat} implies that for $K \in \{B_{\epsilon, r}, C_{\epsilon, r}\}$, the sorted section volumes satisfy $s_{(j)}(K) \ge \frac{2^m}{m!}\epsilon^{m+1-r}$ for $1 \le j \le r$ and $s_{(j)}(K) \ge \frac{2^m}{m!}\epsilon^{m-r}$ for $r + 1 \le j \le n$ (and matching upper bounds for $B_{\epsilon, r}$). Raising to $\alpha_j$ and using $\sum_{j=1}^n \alpha_j = \frac{m + 1}{m}$, the exponent of $\epsilon$ in $\prod_{j=1}^n s_{(j)}(K)^{\alpha_j}$ is
+\begin{align*}
+(m + 1 - r)\sum_{j=1}^r \alpha_j + (m - r)\sum_{j=r+1}^n \alpha_j
+&= (m - r)\frac{m + 1}{m} + \sum_{j=1}^r \alpha_j \\
+&= (m + 1 - r) - \left(\frac{r}{m} - \sum_{j=1}^r \alpha_j\right) = (m + 1 - r) - \delta_r.
+\end{align*}
+Consequently,
+\[
+\frac{V_{m+1}(C_{\epsilon, r})}{\prod_{j=1}^n s_{(j)}(C_{\epsilon, r})^{\alpha_j}}
+\le \frac{2^{m+1} \binom{n}{m + 1}}{(2^m / m!)^{(m+1)/m}}\, \epsilon^{\delta_r}
+= (m!)^{(m+1)/m} \binom{n}{m + 1} \epsilon^{\delta_r} \to 0 \qquad (\epsilon \to 0^+),
+\]
+and the ratio for $B_{\epsilon, r}$ is $\Theta(\epsilon^{\delta_r}) \to 0$. This proves Part~(b), $(2) \implies (4)$, and $(3) \implies (4)$.
+
+\emph{Proof of $(4) \implies (1)$ and Part~(a).}
+Assume~\eqref{eq:cone} holds, and let $K \subset \R^n$ be any unconditional convex body. Let $a_i := \max\{x_i : x \in K\} > 0$ be the $i$-th coordinate axis half-length of $K$; permuting coordinates without loss of generality, assume $a_1 \ge a_2 \ge \dots \ge a_n > 0$.
+
+By unconditionality, $K \subseteq \prod_{i=1}^n [-a_i, a_i]$, so $K \cap e_j^\perp \subseteq \prod_{i \neq j} [-a_i, a_i]$ and monotonicity of $V_m$ gives $s_j(K) = V_m(K \cap e_j^\perp) \le 2^m e_m(a_{\setminus j})$ for all $j = 1, \dots, n$. Since $e_m(a_{\setminus 1}) \le \dots \le e_m(a_{\setminus n})$ by Lemma~\ref{lem:esym-ub}, Lemma~\ref{lem:order-stat} yields
+\[
+s_{(j)}(K) \le 2^m e_m(a_{\setminus j}) \qquad (j = 1, \dots, n).
+\]
+Applying~\eqref{eq:em-ub-1} for $1 \le j \le m$ and~\eqref{eq:em-ub-2} for $m + 1 \le j \le n$, together with $\sum_{j=1}^n \alpha_j = \frac{m + 1}{m}$, we obtain
+\begin{align*}
+\prod_{j=1}^n s_{(j)}(K)^{\alpha_j}
+&\le \left(2^m \binom{n - 1}{m}\right)^{(m+1)/m}
+\left(\prod_{j=1}^m \left(\frac{a_1 \cdots a_{m+1}}{a_j}\right)^{\alpha_j}\right)
+\big(a_1 \cdots a_m\big)^{\sum_{j=m+1}^n \alpha_j} \\
+&= 2^{m+1} \binom{n - 1}{m}^{(m+1)/m} \prod_{i=1}^{m+1} a_i^{\gamma_i},
+\end{align*}
+where $\gamma_i := \frac{m + 1}{m} - \alpha_i$ for $1 \le i \le m$ and $\gamma_{m+1} := \sum_{j=1}^m \alpha_j$.
+Observe that $\sum_{i=1}^{m+1} \gamma_i = m + 1$, and for each $r \in \{1, \dots, m\}$,
+\[
+\sum_{i=1}^r (1 - \gamma_i) = \sum_{j=1}^r \alpha_j - \frac{r}{m} \ge 0
+\]
+by~\eqref{eq:cone}. By Abel summation on the telescoping identity $\sum_{i=1}^{m+1} (\gamma_i - 1) \log a_i = \sum_{r=1}^m \big(\sum_{i=1}^r (1 - \gamma_i)\big) \log(a_{r+1} / a_r)$ and the fact that $0 < a_{r+1} / a_r \le 1$, we have
+\[
+\prod_{i=1}^{m+1} a_i^{\gamma_i}
+= (a_1 \cdots a_{m+1}) \prod_{r=1}^m \left(\frac{a_{r+1}}{a_r}\right)^{\sum_{j=1}^r \alpha_j - r/m}
+\le a_1 \cdots a_{m+1}.
+\]
+On the other hand, by unconditionality $K$ contains the $(m + 1)$-dimensional coordinate cross-polytope $C_{m+1} := \conv\{\pm a_1 e_1, \dots, \pm a_{m+1} e_{m+1}\}$, so monotonicity of $V_{m+1}$ gives
+\[
+V_{m+1}(K) \ge V_{m+1}(C_{m+1}) = \frac{2^{m+1}}{(m + 1)!}\, a_1 \cdots a_{m+1}.
+\]
+Combining the two displays yields
+\[
+V_{m+1}(K) \ge \frac{1}{(m + 1)!\, \binom{n - 1}{m}^{(m+1)/m}} \prod_{j=1}^n s_{(j)}(K)^{\alpha_j}
+= c_{\mathrm{unc}}(n, m) \prod_{j=1}^n s_{(j)}(K)^{\alpha_j},
+\]
+proving Part~(a) and $(4) \implies (1)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:prob5}]
+For equal weights $\alpha_j = \frac{m + 1}{m n}$, the partial sum at $r \in \{1, \dots, m\}$ is $\sum_{j=1}^r \alpha_j = \frac{r(m+1)}{m n}$. Thus~\eqref{eq:cone} holds if and only if $m + 1 \ge n$, which for $1 \le m \le n - 1$ is equivalent to $m = n - 1$. When $1 \le m \le n - 2$, taking $r = m$ gives $\delta_m = 1 - \frac{m+1}{n} = \frac{n - m - 1}{n} > 0$; raising the explicit bound in the proof of Part~(b) to the $m n$-th power gives $m n \delta_m = m(n - m - 1) \ge m \ge 1$ and the stated decay bound on $C_{\epsilon, m}$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:prob5a} (Problem~7.5)}\label{sec:prob5a}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prob5a}]
+\emph{Part~(a)(i): Shifted orthogonal simplex.}
+Let $T_0 := \conv\{0, e_1, e_2, e_3\} = \{x \in \R^3 : x_1, x_2, x_3 \ge 0,\; x_1 + x_2 + x_3 \le 1\}$, and let $T_\epsilon := T_0 - \epsilon(1, 1, 1)$ for $\epsilon \in [0, 1/3)$. Since $0 = (1 - 3\epsilon)(-\epsilon, -\epsilon, -\epsilon) + \epsilon(1 - \epsilon, -\epsilon, -\epsilon) + \epsilon(-\epsilon, 1 - \epsilon, -\epsilon) + \epsilon(-\epsilon, -\epsilon, 1 - \epsilon)$, we have $0 \in \operatorname{int}(T_\epsilon)$ for all $\epsilon \in (0, 1/3)$.
+
+By translation invariance, $S(T_\epsilon) = S(T_0) = 3 \cdot \frac{1}{2} + \frac{\sqrt{3}}{4}(\sqrt{2})^2 = \frac{3 + \sqrt{3}}{2}$, so $V_2(T_\epsilon) = \frac{3 + \sqrt{3}}{4}$ and
+\[
+V_2(T_\epsilon)^2 = \frac{12 + 6\sqrt{3}}{16} = \frac{48 + 24\sqrt{3}}{64}.
+\]
+For each $i \in \{1, 2, 3\}$ (say $i = 1$), the section $T_\epsilon \cap e_1^\perp$ is given by $\{x_2 \ge -\epsilon,\; x_3 \ge -\epsilon,\; x_2 + x_3 \le 1 - 3\epsilon\}$, which is a right isosceles triangle with vertices $(-\epsilon, -\epsilon)$, $(1 - 2\epsilon, -\epsilon)$, and $(-\epsilon, 1 - 2\epsilon)$ of leg length $(1 - 2\epsilon) - (-\epsilon) = 1 - \epsilon$. Hence $s_1 = s_2 = s_3 = (1 - \epsilon)\frac{2 + \sqrt{2}}{2}$, and
+\[
+\mathcal{H}(T_\epsilon) = \frac{3}{16} s_1^4 = \frac{3}{16}(1 - \epsilon)^4 \left(\frac{3}{2} + \sqrt{2}\right)^2 = (1 - \epsilon)^4 \frac{51 + 36\sqrt{2}}{64}.
+\]
+At $\epsilon = 0$, $V_2(T_0)^2 < \mathcal{H}(T_0)$ reduces to $24\sqrt{3} < 3 + 36\sqrt{2}$, i.e., $8\sqrt{3} < 1 + 12\sqrt{2}$, which holds since $(8\sqrt{3})^2 = 192 < 289 = 1 + (12\sqrt{2})^2 < (1 + 12\sqrt{2})^2$. Thus $V_2(T_\epsilon)^2 < \mathcal{H}(T_\epsilon)$ holds if and only if $(1 - \epsilon)^4 > (48 + 24\sqrt{3})/(51 + 36\sqrt{2})$, i.e., $0 \le \epsilon < \epsilon_{\max}$.
+
+\emph{Part~(a)(ii): One-axis asymmetric coordinate octahedra.}
+Fix $a_+, a_- \ge 0$ and let $K := K(a_+, a_-, 1, 1)$. On the half-space $\{x_1 \ge 0\}$, $K$ has four congruent triangular faces of area $\frac{1}{2}\sqrt{2 a_+^2 + 1}$ each (for $a_+ = 0$ this degenerates to the base diamond of area $2$, whose half-area is $1 = \sqrt{2 \cdot 0^2 + 1}$); symmetrically, the $\{x_1 \le 0\}$ side contributes half-area $\sqrt{2 a_-^2 + 1}$. Setting $u := a_+^2 + 1 \ge 1$, $v := a_-^2 + 1 \ge 1$, and $s := \sqrt{u v} \ge 1$, we obtain
+\[
+V_2(K) = \sqrt{2 u - 1} + \sqrt{2 v - 1}, \qquad V_2(K)^2 = 2 u + 2 v - 2 + 2\sqrt{(2 u - 1)(2 v - 1)}.
+\]
+The coordinate sections are the diamond $K \cap e_1^\perp$ with $s_1 = 2\sqrt{2}$ ($s_1^2 = 8$), and two congruent kites $K \cap e_2^\perp$, $K \cap e_3^\perp$ with $s_2 = s_3 = \sqrt{a_+^2 + 1} + \sqrt{a_-^2 + 1} = \sqrt{u} + \sqrt{v}$, so $s_2^2 = s_3^2 = u + v + 2 s$. Substituting $s_1^2 = 8$ and $s_2^2 = s_3^2$ into~\eqref{eq:heron-rhs} yields
+\[
+\mathcal{H}(K) = \frac{1}{16}\big(4 s_1^2 s_2^2 - s_1^4\big) = 2 s_2^2 - 4 = 2 u + 2 v + 4 s - 4.
+\]
+Therefore
+\[
+\mathcal{H}(K) - V_2(K)^2 = 2\Big((2 s - 1) - \sqrt{(2 u - 1)(2 v - 1)}\Big).
+\]
+Since $2 s - 1 \ge 1 > 0$, the sign of $\mathcal{H}(K) - V_2(K)^2$ equals the sign of
+\[
+(2 s - 1)^2 - (2 u - 1)(2 v - 1) = (4 u v - 4 s + 1) - (4 u v - 2 u - 2 v + 1) = 2\big(\sqrt{u} - \sqrt{v}\big)^2 \ge 0,
+\]
+with equality if and only if $u = v$, i.e., $a_+ = a_-$. For $(a_+, a_-) = (2, 1/2)$, $u = 5$, $v = 5/4$, $s = 5/2$, giving $s_2^2 = 45/4$, $\mathcal{H}(K) = 37/2$, and $V_2(K)^2 = (3 + \sqrt{3/2})^2 = 21/2 + 3\sqrt{6} < 37/2$ (equivalent to $3\sqrt{6} < 8$, i.e., $54 < 64$).
+
+\emph{Part~(b): Positive repair for all $o$-symmetric coordinate bipyramids.}
+Let $K = \conv(D_1 \cup \{\pm a e_1\})$ where $a > 0$ and $D_1 \subset e_1^\perp$ is an $o$-symmetric planar convex body with coordinate half-intercepts $b, c > 0$. First suppose $D_1$ is an $o$-symmetric convex polygon with edges of lengths $\ell_1, \dots, \ell_N$ at perpendicular distances $h_1, \dots, h_N > 0$ from the origin. Then $2 s_1 = \Perim(D_1) = \sum_{j=1}^N \ell_j$ and $2\Area(D_1) = \sum_{j=1}^N h_j \ell_j$. Each edge of $D_1$ forms two congruent lateral triangular faces of $K$ (connecting to $+a e_1$ and $-a e_1$), each of base $\ell_j$ and slant height $\sqrt{a^2 + h_j^2}$, so
+\[
+V_2(K) = \frac{1}{2} S(K) = \frac{1}{2} \sum_{j=1}^N \ell_j \sqrt{a^2 + h_j^2}.
+\]
+By the triangle inequality in $\R^2$ applied to the vectors $(a \ell_j, h_j \ell_j) \in \R^2$,
+\[
+\sum_{j=1}^N \ell_j \sqrt{a^2 + h_j^2}
+= \sum_{j=1}^N \big\|(a \ell_j, h_j \ell_j)\big\|_2
+\ge \left\|\left(\sum_{j=1}^N a \ell_j,\; \sum_{j=1}^N h_j \ell_j\right)\right\|_2
+= \sqrt{(2 a s_1)^2 + (2 \Area(D_1))^2}.
+\]
+Dividing by $2$ and squaring yields
+\begin{equation}\label{eq:bipyramid-lb}
+V_2(K)^2 \ge a^2 s_1^2 + \Area(D_1)^2.
+\end{equation}
+By Hausdorff approximation of a general $o$-symmetric planar convex body $D_1$ by inscribed $o$-symmetric convex polygons (which preserves continuity of $V_2(K)$, $s_1 = V_1(D_1)$, and $\Area(D_1)$), inequality~\eqref{eq:bipyramid-lb} holds for every $o$-symmetric planar convex body $D_1 \subset e_1^\perp$.
+
+Next, because $D_1$ is $o$-symmetric with coordinate half-intercepts $b, c$, we have $K \cap e_2^\perp = \conv\{\pm a e_1, \pm c e_3\}$ and $K \cap e_3^\perp = \conv\{\pm a e_1, \pm b e_2\}$, whence
+\[
+s_2^2 = 4(a^2 + c^2), \qquad s_3^2 = 4(a^2 + b^2).
+\]
+Direct expansion of~\eqref{eq:heron-rhs} gives the exact identity
+\begin{align*}
+\mathcal{H}(K)
+&= \frac{1}{16}\Big(2 s_1^2(s_2^2 + s_3^2) - (s_2^2 - s_3^2)^2 - s_1^4\Big) \\
+&= a^2 s_1^2 + \frac{1}{2} s_1^2 (b^2 + c^2) - (b^2 - c^2)^2 - \frac{1}{16} s_1^4.
+\end{align*}
+Subtracting $\mathcal{H}(K)$ from~\eqref{eq:bipyramid-lb} and noting $4 b^2 c^2 + (b^2 - c^2)^2 = (b^2 + c^2)^2$, we obtain
+\begin{align*}
+V_2(K)^2 - \mathcal{H}(K)
+&\ge \big(\Area(D_1)^2 - 4 b^2 c^2\big) + (b^2 + c^2)^2 - \frac{1}{2} s_1^2(b^2 + c^2) + \frac{1}{16} s_1^4 \\
+&= \big(\Area(D_1)^2 - 4 b^2 c^2\big) + \left(\frac{1}{4} s_1^2 - (b^2 + c^2)\right)^2.
+\end{align*}
+Finally, since $D_1$ is convex and contains the four points $(0, \pm b, 0)$ and $(0, 0, \pm c)$, it contains the coordinate diamond $C(b, c) := \conv\{(0, \pm b, 0), (0, 0, \pm c)\}$, whose area is $2 b c$. Hence $\Area(D_1) \ge 2 b c$, proving~\eqref{eq:bipyramid-stab}. If $V_2(K)^2 = \mathcal{H}(K)$, then~\eqref{eq:bipyramid-stab} forces $\Area(D_1) = 2 b c = \Area(C(b, c))$; since $C(b, c) \subseteq D_1$ are compact convex sets of equal area, $D_1 = C(b, c)$, so $K = \conv\{\pm a e_1, \pm b e_2, \pm c e_3\}$ is an $o$-symmetric coordinate cross-polytope. Conversely, every $o$-symmetric coordinate cross-polytope attains equality in~\eqref{eq:bipyramid-stab}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:prob3} (Problem~7.1)}\label{sec:prob3}
+
+We first record the elementary mixed-volume identity linking coordinate projections to the unit cube and the strict lower bound on $\beta_r$.
+
+\begin{lemma}[Cube Mixed-Volume Identity]\label{lem:cube-mv}
+Let $d \ge 2$, $m \in \{1, \dots, d - 1\}$, and $L \in \K^d$. Then
+\begin{equation}\label{eq:cube-mv}
+\sum_{i=1}^d V_m(L | e_i^\perp) = \frac{d \binom{d - 1}{m}}{\kappa_{d - 1 - m}}\, V\big(L[m], B_2^d[d - 1 - m], [0, 1]^d\big),
+\end{equation}
+and
+\begin{equation}\label{eq:ball-mv}
+(d - m) V_m(L) = \frac{d \binom{d - 1}{m}}{\kappa_{d - m}}\, V\big(L[m], B_2^d[d - 1 - m], B_2^d\big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any $A \in \K^d$, $u \in S^{d-1}$, and $t_3 \ge 0$, $\vol_d(A + t_3 [0, u]) = \vol_d(A) + t_3 \vol_{d-1}(A | u^\perp)$. Setting $A = t_1 L + t_2 B_2^d$ ($t_1, t_2 \ge 0$), we have $A | u^\perp = t_1 (L | u^\perp) + t_2 B_2^{d-1}$, so Steiner's formula~\eqref{eq:steiner} in $u^\perp \cong \R^{d-1}$ gives
+\[
+\vol_{d-1}(A | u^\perp) = \sum_{m=0}^{d-1} \kappa_{d - 1 - m} V_m(L | u^\perp)\, t_1^m t_2^{d - 1 - m}.
+\]
+Comparing the coefficient of $t_1^m t_2^{d-1-m} t_3$ with the multilinear expansion of $\vol_d(t_1 L + t_2 B_2^d + t_3 [0, u])$ (where the multinomial coefficient is $\frac{d!}{m!(d-1-m)!1!} = d\binom{d-1}{m}$) yields the Cauchy projection formula for intrinsic volumes~\cite[Section~5.3]{Sch14}:
+\[
+V_m(L | u^\perp) = \frac{d \binom{d - 1}{m}}{\kappa_{d - 1 - m}}\, V\big(L[m], B_2^d[d - 1 - m], [0, u]\big).
+\]
+Taking $u = e_i$, summing over $i = 1, \dots, d$, and using Minkowski linearity of mixed volumes in the last argument together with $\sum_{i=1}^d [0, e_i] = [0, 1]^d$ establishes~\eqref{eq:cube-mv}. Equation~\eqref{eq:ball-mv} follows directly from~\eqref{eq:vm-mixed} and $(d - m)\binom{d}{m} = d\binom{d-1}{m}$.
+\end{proof}
+
+\begin{lemma}[Strict Bound on $\beta_r$]\label{lem:beta}
+For every integer $r \ge 1$, the constant $\beta_r = \frac{r}{2}\frac{\kappa_r}{\kappa_{r-1}} = \frac{\sqrt{\pi}\,\Gamma((r+1)/2)}{\Gamma(r/2)}$ satisfies $\beta_r \ge \sqrt{r}$ and $1 + \beta_r > \sqrt{r + 1}$.
+\end{lemma}
+
+\begin{proof}
+First, using $\Gamma(x + 1) = x\,\Gamma(x)$, we have the exact identity
+\[
+\beta_r \beta_{r+1} = \frac{\sqrt{\pi}\,\Gamma((r+1)/2)}{\Gamma(r/2)} \cdot \frac{\sqrt{\pi}\,\Gamma((r+2)/2)}{\Gamma((r+1)/2)}
+= \pi \frac{\Gamma(r/2 + 1)}{\Gamma(r/2)} = \frac{\pi r}{2} \qquad (r \ge 1).
+\]
+Second, $\beta_r$ is strictly increasing in $r$: by the strict Cauchy-Schwarz inequality applied to the non-proportional positive functions $t^{r/4} e^{-t/2}$ and $t^{(r-2)/4} e^{-t/2}$ on $(0, \infty)$,
+\begin{align*}
+\Gamma\left(\frac{r + 1}{2}\right)^2
+&= \left(\int_0^\infty t^{(r-1)/2} e^{-t}\, dt\right)^2 \\
+&< \left(\int_0^\infty t^{r/2} e^{-t}\, dt\right)\left(\int_0^\infty t^{(r-2)/2} e^{-t}\, dt\right)
+= \Gamma\left(\frac{r + 2}{2}\right)\Gamma\left(\frac{r}{2}\right),
+\end{align*}
+so $\beta_{r+1} / \beta_r = \Gamma((r+2)/2)\Gamma(r/2)/\Gamma((r+1)/2)^2 > 1$.
+For every $r \ge 3$, it follows that $\beta_r^2 > \beta_{r-1}\beta_r = \frac{\pi(r - 1)}{2} > \frac{3(r - 1)}{2} \ge r$, so $\beta_r > \sqrt{r}$.
+At $r = 1$, $\beta_1 = \sqrt{\pi}\,\Gamma(1)/\Gamma(1/2) = 1 = \sqrt{1}$.
+At $r = 2$, $\beta_2 = \sqrt{\pi}\,\Gamma(3/2)/\Gamma(1) = \pi/2 > 3/2 > \sqrt{2}$.
+Hence $\beta_r \ge \sqrt{r}$ for every integer $r \ge 1$, and therefore
+\[
+(1 + \beta_r)^2 = 1 + 2\beta_r + \beta_r^2 \ge 1 + 2\sqrt{r} + r > r + 1,
+\]
+giving $1 + \beta_r > \sqrt{r + 1}$ for every $r \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prob3}]
+\emph{Part~(a).} Fix $k \in \{1, \dots, n\}$ (by symmetry, take $k = n$), and set $d := n - 1$, $r := d - m = n - m - 1 \ge 1$, and $L := K | e_n^\perp \in \K^d$. For each $i \in \{1, \dots, d\}$, we have $L | e_i^\perp = (K | e_n^\perp) | e_i^\perp = (K | e_i^\perp) | e_n^\perp$, so monotonicity of $V_m$ under orthogonal projection yields $V_m(K | e_i^\perp) \ge V_m(L | e_i^\perp)$. Summing over $i = 1, \dots, d$ and applying Lemma~\ref{lem:cube-mv}, we obtain
+\[
+\sum_{i=1}^d V_m(K | e_i^\perp)
+\ge \sum_{i=1}^d V_m(L | e_i^\perp)
+= \frac{d \binom{d - 1}{m}}{\kappa_{r - 1}}\, V\big(L[m], B_2^d[r - 1], [0, 1]^d\big).
+\]
+Because the unit cube $[0, 1]^d$ contains a translate of $\frac{1}{2} B_2^d$, translation invariance, monotonicity, and homogeneity of mixed volumes give
+\[
+V\big(L[m], B_2^d[r - 1], [0, 1]^d\big) \ge \frac{1}{2}\, V\big(L[m], B_2^d[r - 1], B_2^d\big).
+\]
+Combining this with~\eqref{eq:ball-mv} yields
+\[
+\sum_{i=1}^d V_m(K | e_i^\perp) \ge \frac{r}{2}\frac{\kappa_r}{\kappa_{r-1}}\, V_m(L) = \beta_r\, V_m(K | e_n^\perp).
+\]
+Adding $V_m(K | e_n^\perp)$ to both sides proves~\eqref{eq:universal-cap}. Writing $c_i := V_m(K | e_i^\perp) \ge 0$ and $S_1 := \sum_{i=1}^n c_i$,~\eqref{eq:universal-cap} implies $c_i \le (1 + \beta_r)^{-1} S_1$ for all $i$, so
+\[
+\sum_{i=1}^n c_i^2 \le \left(\max_{1 \le i \le n} c_i\right) \sum_{i=1}^n c_i \le \frac{1}{1 + \beta_r} S_1^2 \le \frac{1}{\sqrt{r + 1}} S_1^2 = \frac{1}{\sqrt{n - m}} S_1^2
+\]
+by Lemma~\ref{lem:beta}, with strict inequality whenever $S_1 > 0$.
+
+\emph{Part~(b).} Let $Z = \sum_{j=1}^N [0, v_j] \subset \R^n$ be a zonotope. By~\eqref{eq:zonotope-vm} and~\eqref{eq:cb-proj}, for every $i \in \{1, \dots, n\}$,
+\[
+V_m(Z | e_i^\perp) = \sum_{J \in \binom{[N]}{m}} \vol_m\big(P(v_J) | e_i^\perp\big)
+= \sum_{\substack{J \in \binom{[N]}{m} \\ \vol_m(P(v_J)) > 0}} \vol_m\big(P(v_J)\big)\, c_{J, i},
+\]
+where $c_{J, i} := \|P_{E_J^\perp} e_i\|_2 \in [0, 1]$ and $E_J := \spann\{v_j : j \in J\} \in G(n, m)$. For each nondegenerate $J$, $\sum_{i=1}^n c_{J, i}^2 = \tr(P_{E_J^\perp}) = n - m$ and $0 \le c_{J, i} \le 1$, so $c_{J, i}^2 \le c_{J, i}$ for all $i$. Hence for every $k \in \{1, \dots, n\}$,
+\begin{equation}\label{eq:single-para}
+c_{J, k} \le 1 = \frac{1}{n - m} \sum_{i=1}^n c_{J, i}^2 \le \frac{1}{n - m} \sum_{i=1}^n c_{J, i}.
+\end{equation}
+Multiplying~\eqref{eq:single-para} by $\vol_m(P(v_J)) > 0$ and summing over $J$ yields~\eqref{eq:cgconj} for $Z$. By Hausdorff continuity of $V_m$,~\eqref{eq:cgconj} extends to every zonoid $K \subset \R^n$. Applying $\sum_{i=1}^n c_i^2 \le (\max_k c_k) \sum_{i=1}^n c_i$ (or Lemma~6.2 of~\cite{CGG16}) immediately yields~\eqref{eq:sharp-rcs}.
+
+For equality on a zonotope $Z$ with $\sum_{i=1}^n V_m(Z | e_i^\perp) > 0$: equality holds in~\eqref{eq:cgconj} at $k$ if and only if equality holds in~\eqref{eq:single-para} for every nondegenerate $J$, i.e., $c_{J, k} = 1$ and $c_{J, i} \in \{0, 1\}$ for all $i = 1, \dots, n$. Because $c_{J, i} = \|P_{E_J^\perp} e_i\|_2$, $c_{J, i} \in \{0, 1\}$ means each $e_i$ lies in either $E_J$ or $E_J^\perp$; since $\dim E_J = m$ and $c_{J, k} = 1$ ($e_k \in E_J^\perp$), this holds if and only if $E_J$ is a coordinate $m$-plane contained in $e_k^\perp$.
+For equality in~\eqref{eq:sharp-rcs}, let $c_i := V_m(Z | e_i^\perp)$ and $S_1 := \sum_{i=1}^n c_i > 0$. Since $0 \le c_i \le S_1 / (n - m)$, equality $\sum_{i=1}^n c_i^2 = \frac{1}{n-m} S_1^2$ holds if and only if every $c_i \in \{0, S_1 / (n - m)\}$, so exactly $n - m$ indices $k \in I_+$ satisfy $c_k = S_1 / (n - m)$ and the remaining $m$ indices $i \in I_0$ satisfy $c_i = 0$. Every nondegenerate $E_J$ must then be a coordinate $m$-plane contained in $\bigcap_{k \in I_+} e_k^\perp = \spann\{e_i : i \in I_0\}$. Moreover, if any generator $v_j$ had a nonzero coordinate in some direction $k \in I_+$, then taking $m - 1$ linearly independent generators from $E_J = \spann\{e_i : i \in I_0\}$ together with $v_j$ would form a nondegenerate $m$-parallelepiped not contained in $e_k^\perp$, contradicting $c_{J', k} = 1$. Hence every generator lies in $\spann\{e_i : i \in I_0\}$, so $Z$ lies in a translate of this single coordinate $m$-plane.
+
+\emph{Part~(c).} If~\eqref{eq:mv-equiv} holds for all $L \in \K^d$, then by Lemma~\ref{lem:cube-mv} we have $\sum_{i=1}^d V_m(L | e_i^\perp) \ge (d - m) V_m(L)$ for all $L \in \K^d$. Taking $L = K | e_k^\perp$ and repeating the projection step of Part~(a) gives $\sum_{i \neq k} V_m(K | e_i^\perp) \ge (n - 1 - m) V_m(K | e_k^\perp)$, which is~\eqref{eq:cgconj}. Conversely, if~\eqref{eq:cgconj} holds for all $K \in \K^n$, then applying it at $k = n$ to the embedded set $K := L \times \{0\} \subset e_n^\perp \subset \R^n$ (which satisfies $K | e_n^\perp = L$ and $K | e_i^\perp = L | e_i^\perp$ for $1 \le i \le d$) yields $\sum_{i=1}^d V_m(L | e_i^\perp) \ge (d - m) V_m(L)$, which is~\eqref{eq:mv-equiv} by Lemma~\ref{lem:cube-mv}.
+\end{proof}
+
+\section{Formal Verification and Reproducibility}\label{sec:verification}
+
+All algebraic, combinatorial, and finite-witness cores of Theorems~\ref{thm:prob2} through~\ref{thm:prob3} are independently verified across four automated layers in the public MIT companion repository:
+\begin{center}
+\url{https://github.com/lluiseriksson/campi-gardner-gronchi-loomis-whitney}
+\end{center}
+Specifically:
+\begin{enumerate}
+\item \emph{Zero-float exact rational and interval verifier (\texttt{verify/verify\_zero\_float.py}):} passes strict AST audit \texttt{(0, 0, 0)} (zero float literals, zero \texttt{float} calls, zero floating-point/math library imports), certifying all exact rational identities, the non-decomposable $4 \times 4$ rational rank-2 projection $Q \in \Q^{4 \times 4}$, 55 coordinate-slab threshold brackets $\epsilon_*(n, m)$ ($3 \le n \le 12$), 21 box and cross-polytope collapse pairs ($3 \le n \le 8$), 100 order-statistic checks, all Problem~7.5 witnesses and bipyramid identities, $\beta_r$ interval proofs via Machin's formula for $1 \le r \le 20$, and the $\R^5$, $m = 2$ zonotope certificate, outputting \texttt{verify/certificates.json}.
+\item \emph{High-precision cross-check (\texttt{verify/hp\_check.py}):} independently verifies every decimal constant in \texttt{verify/certificates.json} and this manuscript to 60 decimal digits using \texttt{mpmath}, plus $\beta_r \ge \sqrt{r}$ and $1 + \beta_r > \sqrt{r+1}$ through $r = 100$ (\texttt{HP\_ALL\_PASS}).
+\item \emph{Adversarial test suite (\texttt{tests/test\_adversarial.py}):} 8 negative-control and boundary tests passing under \texttt{pytest -v -W error}.
+\item \emph{Pure-\texttt{Init} Lean~4.36.0 formalization:} under directory \texttt{lean/}, the files \texttt{LoomisWhitney.lean} and \texttt{AuditAxioms.lean} compile via \texttt{lake build} with flag \texttt{-DwarningAsError=true}, zero Mathlib dependencies, and zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}. Table~\ref{tab:lean-map} records the exact correspondence between paper theorems and Lean declarations together with their exact axiom profiles from \texttt{\#print axioms}; all 20 named theorems use only standard axioms contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+\end{enumerate}
+
+\noindent\textbf{Honest Scope of Formalization.} The Lean~4.36.0 module formally certifies the algebraic, combinatorial, exponent-cone, Givens-rotation, and finite rational/integer witness backbones listed in Table~\ref{tab:lean-map}. The geometric and measure-theoretic arguments (Steiner and Cauchy projection formulas, Hausdorff approximation, polygonal Minkowski inequality, and Gamma-function integral Cauchy-Schwarz) are proved in full rigor on paper in Sections~\ref{sec:prob2} through~\ref{sec:prob3}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact correspondence between paper results and pure-\texttt{Init} Lean~4.36.0 declarations in \texttt{lean/LoomisWhitney.lean} (audited via \texttt{lean/AuditAxioms.lean}).}
+\label{tab:lean-map}
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{8.4cm} >{\raggedright\arraybackslash}p{3.6cm} @{}}
+\toprule
+Paper Result & Lean~4.36.0 Declaration(s) & Standard Axioms Used \\
+\midrule
+Theorem~\ref{thm:prob2}\newline (Problem~7.2) &
+\texttt{slab\_nonrealizability\_algebraic},\newline \texttt{givens\_zero\_offdiag\_step} &
+$\{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+& \texttt{givens\_rank1\_idempotent},\newline \texttt{rational\_rank2\_projection\_4x4\_idemp},\newline \texttt{rational\_rank2\_projection\_4x4\_trace\_and\_diags} &
+$\{\texttt{propext}\}$ \\
+& \texttt{slab\_concrete\_witnesses},\newline \texttt{rational\_rank2\_projection\_4x4\_symm} &
+$\emptyset$ (none) \\
+\addlinespace
+Theorem~\ref{thm:prob5} \& Cor.~\ref{cor:prob5}\newline (Problem~7.4) &
+\texttt{prob5\_decay\_exponent\_pos},\newline \texttt{prob5\_equal\_weight\_feasible\_iff},\newline \texttt{prob5\_cone\_deficit\_identity} &
+$\{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+& \texttt{prob5\_abel\_partial\_sum\_iff} &
+$\{\texttt{propext}\}$ \\
+\addlinespace
+Theorem~\ref{thm:prob5a}\newline (Problem~7.5) &
+\texttt{prob5a\_simplex\_integer\_gap},\newline \texttt{prob5a\_octahedron\_rhs\_and\_gap} &
+$\emptyset$ (none) \\
+& \texttt{prob5a\_asym\_octahedron\_square\_diff},\newline \texttt{prob5a\_bipyramid\_exact\_square} &
+$\{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+\addlinespace
+Theorem~\ref{thm:prob3}\newline (Problem~7.1) &
+\texttt{prob3\_reverse\_cs\_from\_cap},\newline \texttt{prob3\_beta\_exceeds\_sqrt\_all\_r\_ge\_3},\newline \texttt{prob3\_zonoid\_cb\_core},\newline \texttt{prob3\_zonoid\_single\_step} &
+$\{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+& \texttt{prob3\_beta\_base\_r1\_r2} &
+$\emptyset$ (none) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+\section{Self-Contained Exact Certificates and Numerical Tables}\label{app:certs}
+
+Every rational and decimal value below is generated directly by \texttt{verify/verify\_zero\_float.py} (\texttt{verify/certificates.json}) and cross-checked to 60 digits by \texttt{verify/hp\_check.py}.
+
+\subsection{Explicit Rational Rank-2 Projection Witness (Theorem~\ref{thm:prob2})}
+
+Applying the three exact Pythagorean Givens rotations $(\cos\theta, \sin\theta) = (4/5, 3/5)$ in plane $(1, 3)$, $(3/5, 4/5)$ in plane $(2, 3)$, and $(12/13, 5/13)$ in plane $(3, 4)$ to $\diag(1, 1, 0, 0)$ yields the non-decomposable real symmetric rank-2 projection $Q \in \Q^{4 \times 4}$ ($Q^T = Q = Q^2$, $\tr(Q) = 2$):
+\[
+Q = \frac{1}{8125}
+\begin{pmatrix}
+5200 & -3120 & 2160 & 900 \\
+-3120 & 4797 & 2304 & 960 \\
+2160 & 2304 & 5328 & 2220 \\
+900 & 960 & 2220 & 925
+\end{pmatrix},
+\]
+with four distinct prescribed diagonal entries
+\[
+\diag(Q) = \left(\frac{16}{25},\; \frac{369}{625},\; \frac{5328}{8125},\; \frac{37}{325}\right).
+\]
+Thus $E = \ker(Q) \in G(4, 2)$ realizes any vector of squared coordinate-projection $2$-nd intrinsic volumes proportional to $\diag(Q)$. Symmetry, idempotency, trace, and distinct diagonals of $Q$ are formally certified in Lean~4 by the three declarations listed in the first block of Table~\ref{tab:lean-map}.
+
+\subsection{Exact Coordinate-Slab Thresholds \texorpdfstring{$\epsilon_*(n, m)$}{eps*(n,m)} (Theorem~\ref{thm:prob2})}
+
+\begin{table}[ht]
+\centering
+\caption{Certified 12-digit values of $\epsilon_*(n, m) = (\sqrt{(n-1)(n-1-m)} - (n-1-m))/m$ for $3 \le n \le 6$ and $1 \le m \le n - 2$.}
+\label{tab:slabs}
+\small
+\begin{tabular}{@{}ccc@{\qquad}ccc@{}}
+\toprule
+$(n, m)$ & Exact closed form & Certified decimal & $(n, m)$ & Exact closed form & Certified decimal \\
+\midrule
+$(3, 1)$ & $\sqrt{2} - 1$ & $0.414213562373$ & $(5, 3)$ & $1/3$ & $0.333333333333$ \\
+$(4, 1)$ & $\sqrt{6} - 2$ & $0.449489742783$ & $(6, 1)$ & $\sqrt{20} - 4$ & $0.472135955000$ \\
+$(4, 2)$ & $(\sqrt{3} - 1)/2$ & $0.366025403784$ & $(6, 2)$ & $(\sqrt{15} - 3)/2$ & $0.436491673104$ \\
+$(5, 1)$ & $\sqrt{12} - 3$ & $0.464101615138$ & $(6, 3)$ & $(\sqrt{10} - 2)/3$ & $0.387425886723$ \\
+$(5, 2)$ & $(\sqrt{8} - 2)/2$ & $0.414213562373$ & $(6, 4)$ & $(\sqrt{5} - 1)/4$ & $0.309016994375$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Problem~7.4 Collapse Rationals and Unconditional Repair Constants (Theorem~\ref{thm:prob5})}
+
+Table~\ref{tab:prob5-certs} records the exact decay exponents $m(n - m - 1)$, the exact box ratios
+\[
+R_{n, m}(\epsilon) := \frac{V_{m+1}(B_{\epsilon, m})^{m n}}{\prod_{i=1}^n V_m(B_{\epsilon, m} \cap e_i^\perp)^{m + 1}}
+\]
+at $\epsilon = 1/100$, and the exact universal repair constants $c_{\mathrm{unc}}(n, m)^m = ((m+1)!^m \binom{n-1}{m}^{m+1})^{-1}$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact Problem~7.4 decay exponents, box ratios at $\epsilon = 1/100$, and universal unconditional repair constants $c_{\mathrm{unc}}(n, m)^m$.}
+\label{tab:prob5-certs}
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$(n, m)$ & Decay $m(n - m - 1)$ & Exact box ratio at $\epsilon = 1/100$ & $c_{\mathrm{unc}}(n, m)^m$ \\
+\midrule
+$(3, 1)$ & $1$ & $8120601 / 416241604 \approx 0.019509$ & $1/8$ \\
+$(4, 1)$ & $2$ & $104060401 / 125129157696 \approx 8.316 \times 10^{-4}$ & $1/18$ \\
+$(4, 2)$ & $2$ & $\approx 3.733 \times 10^{-4}$ & $1/972$ \\
+$(5, 1)$ & $3$ & $689461762486 / 12667700813876161 \approx 5.443 \times 10^{-5}$ & $1/32$ \\
+$(5, 2)$ & $4$ & $\approx 6.532 \times 10^{-7}$ & $1/7776$ \\
+$(5, 3)$ & $3$ & $\approx 7.007 \times 10^{-6}$ & $1/3538944$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Problem~7.5 Witness Values (Theorem~\ref{thm:prob5a})}
+
+\begin{itemize}
+\item Standard orthogonal simplex $T_0 = \conv\{0, e_1, e_2, e_3\}$:
+  $V_2(T_0)^2 = \frac{48 + 24\sqrt{3}}{64} \approx 1.399519052838$,
+  $\mathcal{H}(T_0) = \frac{51 + 36\sqrt{2}}{64} \approx 1.592370128835$,
+  ratio $V_2(T_0)^2 / \mathcal{H}(T_0) \approx 0.878890546548$.
+\item Shifted interior-origin simplex $T_\epsilon$:
+  exact crossing threshold $\epsilon_{\max} \approx 0.031758488399$;
+  at $\epsilon = 1/50$, $V_2(T_{1/50})^2 / \mathcal{H}(T_{1/50}) \approx 0.952863059093$.
+\item Interior-origin rational asymmetric octahedron $K(2, 1/2, 1, 1)$:
+  exact values $V_2^2 = \frac{21}{2} + 3\sqrt{6} \approx 17.848469228350$,
+  $\mathcal{H} = 37/2 = 18.500000000000$, and
+  ratio $V_2^2 / \mathcal{H} \approx 0.964782120451$.
+\end{itemize}
+
+\subsection{Universal Problem~7.1 Constants and Zonotope Certificate (Theorem~\ref{thm:prob3})}
+
+Table~\ref{tab:beta} compares our universal reverse Cauchy-Schwarz constant $(1 + \beta_r)^{-1}$ against $(r + 1)^{-1/2} = (n - m)^{-1/2}$ from Problem~7.1 of~\cite{CGG16} ($r = n - m - 1$).
+
+\begin{table}[ht]
+\centering
+\caption{Certified 12-digit values of $\beta_r$, $(1 + \beta_r)^{-1}$, and $(r + 1)^{-1/2}$ for $r = 1, \dots, 6$.}
+\label{tab:beta}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$r = n - m - 1$ & Exact $\beta_r$ & $\beta_r$ & $(1 + \beta_r)^{-1}$ & $(r + 1)^{-1/2}$ \\
+\midrule
+$1$ & $1$ & $1.000000000000$ & $0.500000000000$ & $0.707106781187$ \\
+$2$ & $\pi/2$ & $1.570796326795$ & $0.388984529648$ & $0.577350269190$ \\
+$3$ & $2$ & $2.000000000000$ & $0.333333333333$ & $0.500000000000$ \\
+$4$ & $3\pi/4$ & $2.356194490192$ & $0.297956510841$ & $0.447213595500$ \\
+$5$ & $8/3$ & $2.666666666667$ & $0.272727272727$ & $0.408248290464$ \\
+$6$ & $15\pi/16$ & $2.945243112740$ & $0.253469804375$ & $0.377964473009$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finally, for the concrete integer zonotope $Z = \sum_{j=1}^5 [0, v_j] \subset \R^5$ ($n = 5, m = 2$, the smallest previously open case of Problem~7.1) with generators
+\[
+v_1 = (1,0,0,1,0),\; v_2 = (0,1,0,1,1),\; v_3 = (0,0,1,0,1),\; v_4 = (1,1,0,0,1),\; v_5 = (1,0,1,1,1),
+\]
+the exact coordinate-projection $2$-nd intrinsic volumes are
+\begin{align*}
+\big(V_2(Z | e_i^\perp)\big)_{i=1}^5 \approx \big(&16.9255361143,\; 18.6602540378,\; 18.2514076994, \\
+&16.9255361143,\; 16.7393561896\big),
+\end{align*}
+which satisfy $\max_k V_2(Z | e_k^\perp) / \sum_{i=1}^5 V_2(Z | e_i^\perp) < 1/3$ and
+\[
+\frac{\sum_{i=1}^5 V_2(Z | e_i^\perp)^2}{\big(\sum_{i=1}^5 V_2(Z | e_i^\perp)\big)^2} \approx 0.2004113304 < \frac{1}{3}.
+\]
+
+\begin{thebibliography}{99}
+
+\bibitem{BetM83}
+U.~Betke and P.~McMullen, Estimating the sizes of convex bodies from projections, \emph{J. London Math. Soc.} (2) \textbf{27} (1983), 525-538.
+
+\bibitem{CGG16}
+S.~Campi, R.~J.~Gardner, and P.~Gronchi, Reverse and dual Loomis-Whitney-type inequalities, \emph{Trans. Amer. Math. Soc.} \textbf{368} (2016), no.~7, 5093-5124 (\texttt{arXiv:1311.7076v2}, revised December~9, 2013).
+
+\bibitem{CGrG18}
+S.~Campi, P.~Gritzmann, and P.~Gronchi, On the reverse Loomis-Whitney inequality, \emph{Discrete Comput. Geom.} \textbf{60} (2018), 115-144.
+
+\bibitem{CamG11}
+S.~Campi and P.~Gronchi, Estimates of Loomis-Whitney type for intrinsic volumes, \emph{Adv. Appl. Math.} \textbf{47} (2011), 545-561.
+
+\bibitem{Gar06}
+R.~J.~Gardner, \emph{Geometric Tomography}, second edition, Cambridge University Press, New York, 2006.
+
+\bibitem{Hor54}
+A.~Horn, Doubly stochastic matrices and the diagonal of a rotation matrix, \emph{Amer. J. Math.} \textbf{76} (1954), 620-630.
+
+\bibitem{LooW49}
+L.~H.~Loomis and H.~Whitney, An inequality related to the isoperimetric inequality, \emph{Bull. Amer. Math. Soc.} \textbf{55} (1949), 961-962.
+
+\bibitem{Mey88}
+M.~Meyer, A volume inequality concerning sections of convex sets, \emph{Bull. London Math. Soc.} \textbf{20} (1988), 151-155.
+
+\bibitem{Sch14}
+R.~Schneider, \emph{Convex Bodies: The Brunn-Minkowski Theory}, second edition, Cambridge University Press, Cambridge, 2014.
+
+\bibitem{Sch23}
+I.~Schur, \"{U}ber eine Klasse von Mittelbildungen mit Anwendungen auf die Determinantentheorie, \emph{Sitzungsber. Berl. Math. Ges.} \textbf{22} (1923), 9-20.
+
+\end{thebibliography}
+
+\end{document}

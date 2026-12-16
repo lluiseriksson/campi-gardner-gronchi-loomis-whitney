@@ -1,0 +1,22 @@
+import LoomisWhitney
+
+#print axioms LoomisWhitney.slab_nonrealizability_algebraic
+#print axioms LoomisWhitney.slab_concrete_witnesses
+#print axioms LoomisWhitney.givens_zero_offdiag_step
+#print axioms LoomisWhitney.givens_rank1_idempotent
+#print axioms LoomisWhitney.rational_rank2_projection_4x4_symm
+#print axioms LoomisWhitney.rational_rank2_projection_4x4_idemp
+#print axioms LoomisWhitney.rational_rank2_projection_4x4_trace_and_diags
+#print axioms LoomisWhitney.prob5_decay_exponent_pos
+#print axioms LoomisWhitney.prob5_equal_weight_feasible_iff
+#print axioms LoomisWhitney.prob5_cone_deficit_identity
+#print axioms LoomisWhitney.prob5_abel_partial_sum_iff
+#print axioms LoomisWhitney.prob5a_simplex_integer_gap
+#print axioms LoomisWhitney.prob5a_octahedron_rhs_and_gap
+#print axioms LoomisWhitney.prob5a_asym_octahedron_square_diff
+#print axioms LoomisWhitney.prob5a_bipyramid_exact_square
+#print axioms LoomisWhitney.prob3_reverse_cs_from_cap
+#print axioms LoomisWhitney.prob3_beta_exceeds_sqrt_all_r_ge_3
+#print axioms LoomisWhitney.prob3_beta_base_r1_r2
+#print axioms LoomisWhitney.prob3_zonoid_cb_core
+#print axioms LoomisWhitney.prob3_zonoid_single_step
