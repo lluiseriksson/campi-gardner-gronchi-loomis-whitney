@@ -69,8 +69,9 @@ jobs:
           forbidden = ["sorry", "admit", "native_decide", "axiom "]
           for fname in ("LoomisWhitney.lean", "AuditAxioms.lean"):
               text = Path(fname).read_text(encoding="utf-8")
-              # Strip line comments before checking tokens
-              code = "\n".join(line.split("--")[0] for line in text.splitlines())
+              # Strip block and line comments before checking tokens
+              no_block = re.sub(r"/-.*?-/", "", text, flags=re.S)
+              code = "\n".join(line.split("--")[0] for line in no_block.splitlines())
               for tok in forbidden:
                   assert tok not in code, f"Forbidden token {tok!r} found in {fname}"
 
